@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>모찌 가계부</title>
+<meta name="theme-color" content="#ffd9e3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="모찌">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: 다정한 친구와의 메신저. 가볍고 말랑하게, 숫자는 정확하게.
+   IDEA: 찹쌀떡 친구 모찌와 나누는 채팅방 + 월말 영수증.
+   PICTURE: 대화 맨 위 큰 모찌(표정이 바뀜), 저장하면 영수증 말풍선.
+   COLOUR and TYPE: 떡 분홍 #ffd9e3 바탕 띠, 흰 떡, 진한 팥색 글자 #2b1d22, 포인트 #ff5c8a / 시스템 한글 서체.
+   LAYOUT: 상단 모찌+탭, 가운데 대화(또는 정리), 하단 입력창. 폰 한 열. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#191114);--ink:light-dark(#2b1d22,#f6e9ee);--mute:light-dark(#86707a,#b39ea8);
+--line:light-dark(#f1e3e8,#33232a);--rice:light-dark(#ffd9e3,#3a2029);--riceK:light-dark(#2b1d22,#ffd9e3);
+--soft:light-dark(#fff4f7,#24171c);--acc:#ff5c8a;--accK:#fff;--me:light-dark(#2b1d22,#ff8fab);--meK:light-dark(#fff,#2b1d22);
+--c0:#ff8a4c;--c1:#a0673d;--c2:#e5579b;--c3:#3d7be0;--c4:#8e62d9;--c5:#2fae8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe-area-inset-top) + 6px) 12px 8px;display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;flex:none}
+.hn{flex:1;line-height:1.2}
+.hn b{font-size:18px;display:block}
+.hn small{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabs{display:flex;background:rgba(43,29,34,.08);border-radius:12px;padding:3px}
+.tabs button{border:0;background:none;border-radius:9px;padding:0 14px;min-height:38px;font-weight:700;opacity:.65}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.view[hidden]{display:none}
+
+/* chat */
+#chat{padding:0 14px 12px}
+.stage{display:flex;flex-direction:column;align-items:center;padding:22px 0 6px;text-align:center}
+.big{width:min(42vw,170px);height:auto;overflow:visible}
+.stage p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.squish{transform-origin:50% 92%;animation:sq 3.2s ease-in-out infinite}
+@keyframes sq{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
+.hop{animation:hop .5s ease-out}
+@keyframes hop{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-14px) scale(.96,1.05)}60%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
+.face-happy{display:none}.happy .face-happy{display:inline}.happy .face-calm{display:none}
+.div{text-align:center;font-size:13px;color:var(--mute);margin:18px 0 8px}
+.msg{display:flex;gap:8px;margin:6px 0;align-items:flex-end}
+.msg .av{width:32px;height:32px}
+.bub{max-width:78%;padding:10px 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.m .bub{border-bottom-left-radius:6px}
+.msg.u{justify-content:flex-end}
+.msg.u .bub{background:var(--me);color:var(--meK);border-color:transparent;border-bottom-right-radius:6px}
+.msg.cont .av{visibility:hidden}
+.dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin:0 2px;animation:bl 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
+.card{max-width:88%;width:340px;background:var(--bg);border:1.5px solid var(--rice);border-radius:18px;padding:12px;border-bottom-left-radius:6px}
+.card h4{margin:0 0 8px;font-size:15px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:6px;padding:8px 0;border-top:1px dashed var(--line)}
+.ci:first-of-type{border-top:0}
+.ci input,.ci select{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;font-size:16px;min-height:42px;width:100%}
+.ci .a{text-align:right;font-variant-numeric:tabular-nums}
+.ci select{grid-column:1/-1;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.ci .dt{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.cb{display:flex;gap:8px;margin-top:10px}
+.cb button{flex:1;min-height:44px;border-radius:12px;font-weight:700;border:0}
+.ok{background:var(--acc);color:var(--accK)}
+.no{background:var(--soft);border:1px solid var(--line)!important}
+.rc{background:var(--bg);border:1.5px dashed var(--rice);border-radius:14px;padding:10px 14px;max-width:78%;width:300px}
+.rc div{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.rc .r{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-weight:800}
+.rc small{color:var(--mute);font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
+
+.dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px)}
+.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;border:1px solid var(--line);background:var(--soft);border-radius:18px;padding:0 14px;min-height:36px;font-size:15px}
+#form{display:flex;gap:8px}
+#txt{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:22px;padding:10px 16px;font-size:16px;min-height:44px}
+#send{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
+#send svg{width:20px;height:20px}
+
+/* report */
+#rep{padding:0 0 40px}
+.mbar{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0}
+.mbar h2{margin:0;font-size:20px}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+.sumb{margin:12px 16px 0;background:var(--rice);color:var(--riceK);border-radius:22px;padding:18px 18px 16px}
+.sumb .l{font-size:14px;font-weight:600;opacity:.8}
+.sumb .n{font-size:clamp(34px,10vw,44px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sumb .d{font-size:14px;font-weight:600;margin-top:2px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px;background:rgba(43,29,34,.1)}
+.stack i{display:block;height:100%}
+.sec{padding:22px 16px 0}
+.sec h3{font-size:17px;margin:0 0 10px}
+.cr{display:grid;grid-template-columns:8.4em minmax(0,1fr) 6.6em;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.cr .nm{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.cr .bar i{display:block;height:100%;border-radius:5px}
+.cr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.cr .v small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.talk{display:flex;gap:10px;align-items:flex-start}
+.talk .av{width:40px;height:40px}
+.talk ul{margin:0;padding:12px 14px 12px 30px;background:var(--soft);border:1px solid var(--line);border-radius:18px;border-top-left-radius:6px;flex:1}
+.talk li{margin:3px 0}
+.dh{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin:16px 0 2px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:6px}
+.dh span:last-child{font-variant-numeric:tabular-nums}
+.row{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:10px 0;min-height:52px}
+.row .t{flex:1;display:flex;flex-direction:column}
+.row .t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t small{color:var(--mute);font-size:13px}
+.row .r{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+
+/* sheets */
+#bd{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .2s;z-index:10}
+#bd.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:90%;overflow:auto;transform:translateY(100%);transition:transform .22s ease-out;max-width:640px;margin:0 auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:center;justify-content:space-between}
+.sh h3{margin:0;font-size:19px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.fld{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:12px;font-size:16px;min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:20px;padding:8px 14px;min-height:40px;font-size:15px;display:flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btns{display:flex;gap:10px;margin-top:20px}
+.pri{flex:1;border:0;background:var(--acc);color:#fff;border-radius:14px;min-height:48px;font-weight:700}
+.ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:0 16px;min-height:48px;font-weight:700;display:grid;place-items:center;flex:1;text-align:center}
+.danger{color:#d23a5f}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%) translateY(-10px);background:#2b1d22;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:20;font-size:15px;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast button{border:0;background:none;color:#ff8fab;font-weight:700;min-height:36px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mochi" viewBox="0 0 120 104">
+    <ellipse cx="60" cy="98" rx="40" ry="5" fill="rgba(43,29,34,.12)"/>
+    <path d="M60 14C94 14 113 46 113 68C113 88 92 96 60 96C28 96 7 88 7 68C7 46 26 14 60 14Z" fill="#fffafb" stroke="#f2a7bb" stroke-width="3"/>
+    <ellipse cx="38" cy="32" rx="10" ry="6" fill="#fff" transform="rotate(-20 38 32)"/>
+    <ellipse cx="33" cy="68" rx="8" ry="5" fill="#ffb3c6"/><ellipse cx="87" cy="68" rx="8" ry="5" fill="#ffb3c6"/>
+    <g class="face-calm" fill="#2b1d22"><ellipse cx="44" cy="57" rx="4" ry="5"/><ellipse cx="76" cy="57" rx="4" ry="5"/><circle cx="45.5" cy="55" r="1.4" fill="#fff"/><circle cx="77.5" cy="55" r="1.4" fill="#fff"/></g>
+    <g class="face-happy" fill="none" stroke="#2b1d22" stroke-width="3.2" stroke-linecap="round"><path d="M38 59q6-8 12 0"/><path d="M70 59q6-8 12 0"/></g>
+    <path d="M54 66q3 4 6 0q3 4 6 0" fill="none" stroke="#2b1d22" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<div id="app">
+  <header>
+    <svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>
+    <div class="hn"><b>모찌</b><small id="today">오늘 0원</small></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tChat" aria-selected="true">대화</button>
+      <button role="tab" id="tRep" aria-selected="false">정리</button>
+    </div>
+  </header>
+
+  <main class="view" id="vChat">
+    <div class="stage" id="stage">
+      <svg class="big squish" id="bigMochi" viewBox="0 0 120 104"><use href="#mochi"/></svg>
+      <p>뭐 샀는지 편하게 말해줘. "아아 1500원"처럼!</p>
+    </div>
+    <div id="chat"></div>
+  </main>
+
+  <main class="view" id="vRep" hidden>
+    <div class="mbar">
+      <button class="ib" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="mon">12월</h2>
+      <div style="display:flex">
+        <button class="ib" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="ib" id="gear" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+      </div>
+    </div>
+    <div id="rep"></div>
+  </main>
+
+  <div class="dock" id="dock">
+    <div class="quick" id="quick">
+      <button data-q="커피 ">커피 마셨어</button>
+      <button data-q="점심 ">밥 먹었어</button>
+      <button data-q="기름 ">주유했어</button>
+      <button data-q="@today">오늘 얼마 썼어?</button>
+      <button data-q="오늘은 안 썼어">오늘은 안 썼어</button>
+    </div>
+    <form id="form" autocomplete="off">
+      <input id="txt" placeholder="모찌한테 말하기" enterkeyhint="send" aria-label="메시지">
+      <button id="send" aria-label="보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </form>
+  </div>
+</div>
+
+<div id="bd" hidden></div>
+
+<form class="sheet" id="edit" hidden autocomplete="off">
+  <div class="grab"></div>
+  <div class="sh"><h3>기록 수정</h3><button type="button" class="ib" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label for="eDesc">뭐 샀어?</label><input id="eDesc" class="fld" maxlength="40">
+  <label for="eAmt">금액</label><input id="eAmt" class="fld" inputmode="numeric">
+  <label>카테고리</label><div class="chips" id="eCats"></div>
+  <label for="eDate">날짜</label><input id="eDate" type="date" class="fld">
+  <div class="btns"><button type="button" class="ghost danger" id="eDel" style="flex:none">삭제</button><button class="pri">저장</button></div>
+</form>
+
+<div class="sheet" id="set" hidden>
+  <div class="grab"></div>
+  <div class="sh"><h3>설정</h3><button type="button" class="ib" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label>백업</label>
+  <p class="note">기록은 이 폰 안에만 저장돼요. 앱을 지우거나 폰을 바꾸면 사라지니 가끔 백업해 두세요.</p>
+  <div class="btns"><button type="button" class="ghost" id="exp">백업 파일 받기</button><button type="button" class="ghost" id="cpy">텍스트로 복사</button></div>
+  <div class="btns"><label class="ghost" style="margin:0;color:var(--ink)">백업 불러오기<input type="file" id="imp" accept=".json,application/json,text/plain" hidden></label></div>
+  <label>모찌가 배운 단어</label>
+  <p class="note" id="learnedTxt"></p>
+  <div class="btns"><button type="button" class="ghost" id="forget">배운 단어 잊게 하기</button></div>
+  <div class="btns"><button type="button" class="ghost danger" id="wipe">모든 기록과 대화 지우기</button></div>
+</div>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>되돌리기</button></div>
+
+<script src="parse.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const {parse,CATS,DEFAULT_CAT}=window.MochiParse;
+const COL={'식사':'var(--c0)','카페':'var(--c1)','화장품·옷':'var(--c2)','주유·관리비·교통':'var(--c3)','경조사':'var(--c4)','생활비':'var(--c5)'};
+const K='mochi.v1';
+const DOW='일월화수목금토';
+let st={recs:[],chat:[],learned:{},slot:'',asked:{}};
+try{const r=localStorage.getItem(K);if(r){const p=JSON.parse(r);for(const k of Object.keys(st))if(p[k]!=null)st[k]=p[k]}}catch(e){}
+let warned=false;
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){if(!warned){warned=true;toast('여기서는 저장이 안 돼요. 설치한 앱에서 써 주세요')}}}
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const num=s=>+String(s).replace(/[^0-9]/g,'')||0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ds(d)};
+const nice=s=>{const d=new Date(s+'T00:00:00');return `${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`};
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28)?a:b)};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const sumOf=a=>a.reduce((s,r)=>s+r.amt,0);
+const dayRecs=d=>st.recs.filter(r=>r.date===d);
+
+let tt;
+function toast(msg,undo){$('#tmsg').textContent=msg;const u=$('#tundo');u.hidden=!undo;u.onclick=()=>{undo();$('#toast').classList.remove('on')};$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?5000:2200)}
+
+/* ---------- 대화 ---------- */
+const cards={};let cardSeq=0;
+let pending=[];      // 금액을 기다리는 항목들
+let waitWhat=null;   // 무엇에 썼는지 기다리는 금액
+let lastQ='';        // 모찌가 마지막으로 물어본 것: cafe | meal | any
+
+function push(m){m.ts=Date.now();m.d=today();st.chat.push(m);if(st.chat.length>300)st.chat=st.chat.slice(-300);save();renderChat()}
+function mochiSays(text,q){lastQ=q||'';push({w:'m',x:text})}
+function bounce(){const b=$('#bigMochi');b.classList.add('happy');b.classList.remove('hop');void b.getBoundingClientRect();b.classList.add('hop');setTimeout(()=>b.classList.remove('happy'),2400)}
+
+function renderChat(){
+  let h='',lastD='',lastW='';
+  for(const m of st.chat){
+    if(m.d!==lastD){h+=`<div class="div">${esc(nice(m.d))}</div>`;lastD=m.d;lastW=''}
+    const cont=(m.w!=='u'&&lastW!=='u'&&lastW)?' cont':'';
+    if(m.w==='u')h+=`<div class="msg u"><div class="bub">${esc(m.x)}</div></div>`;
+    else if(m.w==='m')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub">${esc(m.x)}</div></div>`;
+    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div><span><i class="dot" style="background:${COL[i.cat]||COL[DEFAULT_CAT]}"></i>${esc(i.desc)} <small>${esc(i.cat)}${i.date!==m.d?' · '+esc(nice(i.date).replace(/ \S+요일/,'')):''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
+    else if(m.w==='c'&&cards[m.id])h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>${cardHtml(m.id)}</div>`;
+    lastW=m.w;
+  }
+  if(typing)h+=`<div class="msg m${lastW&&lastW!=='u'?' cont':''}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub dots"><span></span><span></span><span></span></div></div>`;
+  $('#chat').innerHTML=h;
+  $('#today').textContent=`오늘 ${won(sumOf(dayRecs(today())))}`;
+  const v=$('#vChat');requestAnimationFrame(()=>v.scrollTop=v.scrollHeight);
+}
+function cardHtml(id){
+  const c=cards[id];
+  return `<div class="card" data-card="${id}"><h4>이렇게 적을까?</h4>${c.items.map((it,k)=>`<div class="ci" data-k="${k}">
+    <input class="d" value="${esc(it.desc)}" placeholder="뭐 샀어?" aria-label="품목">
+    <input class="a" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">
+    <select aria-label="카테고리">${CATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select>
+    ${it.date!==today()?`<span class="dt">${esc(nice(it.date))}</span>`:''}</div>`).join('')}
+    <div class="cb"><button type="button" class="no" data-act="no">취소</button><button type="button" class="ok" data-act="ok">저장</button></div></div>`;
+}
+function showCard(items){const id=++cardSeq;cards[id]={items:items.map(i=>({...i,guess:i.cat}))};st.chat.push({w:'c',id,d:today(),ts:Date.now()});renderChat()}
+
+let typing=false;
+function reply(fn){typing=true;renderChat();setTimeout(()=>{typing=false;fn();renderChat()},450+Math.random()*300)}
+
+const REACT={
+  '식사':['{d} 맛있었겠다!','{d} 든든했겠다','오 {d}! 잘 먹었네'],
+  '카페':['{d} 마시고 힘 좀 났어?','{d} 좋지, 한 모금 하고 싶다','카페인 충전 완료!'],
+  '화장품·옷':['{d} 예쁘겠다!','오 {d}! 잘 샀어?','나도 구경하고 싶다'],
+  '주유·관리비·교통':['{d} 적어둘게. 꼭 나가는 돈이지','{d} 기록 완료!'],
+  '경조사':['마음 쓰는 일이니까 잘했어','{d} 적어둘게. 좋은 일이었으면 좋겠다'],
+  '생활비':['{d} 생활비로 넣어둘게','{d} 기록 완료!']
+};
+function followUp(){
+  const t=today(),recs=dayRecs(t),h=new Date().getHours();
+  const has=c=>recs.some(r=>r.cat===c);
+  st.asked=st.asked.d===t?st.asked:{d:t};
+  if(h>=11&&!has('식사')&&!st.asked.meal){st.asked.meal=1;save();return mochiSays(h>=17?'근데 저녁은 먹었어?':'근데 밥은 먹었어?','meal')}
+  if(!has('카페')&&!st.asked.cafe){st.asked.cafe=1;save();return mochiSays('커피는 마셨어?','cafe')}
+  mochiSays(pick(['또 쓴 거 있으면 말해줘!','다른 건 없어?','오늘도 잘 기록하고 있어, 최고야']),'any');
+}
+
+function confirmCard(id){
+  const c=cards[id];if(!c)return;
+  const el=document.querySelector(`[data-card="${id}"]`);
+  const items=[];
+  el.querySelectorAll('.ci').forEach(row=>{
+    const it=c.items[+row.dataset.k];
+    const desc=row.querySelector('.d').value.trim().slice(0,40),amt=num(row.querySelector('.a').value),cat=row.querySelector('select').value;
+    if(!amt)return;
+    if(desc&&cat!==it.guess){const key=desc.split(/[,\s]/)[0].toLowerCase();if(key.length>=1)st.learned[key]=cat}
+    items.push({id:Date.now()+items.length+Math.random(),date:it.date,desc:desc||cat,amt,cat});
+  });
+  delete cards[id];
+  st.chat=st.chat.filter(m=>!(m.w==='c'&&m.id===id));
+  if(!items.length){renderChat();return}
+  st.recs.push(...items);
+  push({w:'r',items:items.map(({date,desc,amt,cat})=>({date,desc,amt,cat}))});
+  bounce();
+  reply(()=>{
+    const fun=items.find(i=>i.cat==='식사'||i.cat==='카페')||items[0];
+    let s=(items.length>1?`${items.length}개 다 적었어! `:'')+pick(REACT[fun.cat]).replace('{d}',fun.desc);
+    const tot=sumOf(dayRecs(today()));
+    s+=items.some(i=>i.date===today())?`\n오늘 지금까지 ${won(tot)} 썼어.`:'';
+    mochiSays(s);
+    setTimeout(()=>reply(()=>{if(pending.length)askPending();else followUp()}),500);
+  });
+  renderRep();
+}
+function cancelCard(id){delete cards[id];st.chat=st.chat.filter(m=>!(m.w==='c'&&m.id===id));renderChat();reply(()=>{mochiSays('알겠어, 안 적을게!');if(pending.length)setTimeout(()=>reply(askPending),300)})}
+
+function askPending(){const p=pending[0];mochiSays(`${josa(p.desc,'은','는')} 얼마였어?`,'amt')}
+
+const NEG=/^(아니|아뇨|안\s?(먹|마|샀|썼|씀)|없어|없음|ㄴㄴ|노노|아직|오늘은 안)/;
+function handle(text){
+  const t0=today();
+  if(text==='@today'){
+    const r=dayRecs(t0);
+    return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
+  }
+  const {items,day}=parse(text,st.learned);
+  const date=addDays(t0,day);
+  items.forEach(i=>i.date=date);
+
+  if(pending.length){
+    if(items.length===1&&!items[0].desc&&items[0].amt){const p=pending.shift();p.amt=items[0].amt;return reply(()=>showCard([p]))}
+    if(NEG.test(text)){pending=[];return reply(()=>mochiSays('알겠어, 그건 빼둘게!'))}
+    pending=[];
+  }
+  if(waitWhat&&!items.some(i=>i.amt)){
+    const w=waitWhat;waitWhat=null;
+    const it=items[0]||{desc:text.replace(/[.!?~]/g,'').trim().slice(0,20),cat:DEFAULT_CAT};
+    showCard([{desc:it.desc,amt:w.amt,cat:it.cat,date:w.date}]);return;
+  }
+  waitWhat=null;
+  if(!items.length){
+    if(NEG.test(text)||/안 썼/.test(text))return reply(()=>mochiSays(lastQ==='cafe'?'오늘은 커피 없이 버티는구나, 대단해!':lastQ==='meal'?'밥은 꼭 챙겨 먹어! 먹으면 알려줘':dayRecs(t0).length?'알겠어! 또 생기면 언제든 말해줘':'좋아, 돈 안 쓴 날도 멋지다!'));
+    if(/얼마\s?썼|총\s?얼마|합계/.test(text))return handle('@today');
+    if(/^(안녕|하이|hi|hello|모찌)/i.test(text))return reply(()=>mochiSays('안녕! 오늘 뭐 샀어?','any'));
+    if(/^(응|어|웅|ㅇㅇ|마셨|먹었)/.test(text))return reply(()=>mochiSays(lastQ==='cafe'?'뭐 마셨어? 얼마였는지도 알려줘!':lastQ==='meal'?'뭐 먹었어? 얼마였는지도 알려줘!':'뭐였는지랑 얼마였는지 알려줘!'));
+    return reply(()=>mochiSays('음, 잘 못 알아들었어.\n"순대국 15000원"처럼 뭐랑 얼마였는지 같이 말해줘!'));
+  }
+  const withAmt=items.filter(i=>i.amt),noAmt=items.filter(i=>!i.amt);
+  if(withAmt.length===1&&!withAmt[0].desc&&!noAmt.length){waitWhat={amt:withAmt[0].amt,date};return reply(()=>mochiSays(`${won(withAmt[0].amt)}은 어디에 쓴 거야?`,'what'))}
+  withAmt.forEach(i=>{if(!i.desc)i.desc=i.cat});
+  pending=noAmt;
+  if(withAmt.length)reply(()=>{showCard(withAmt);if(pending.length)setTimeout(()=>reply(askPending),300)});
+  else reply(askPending);
+}
+
+function greet(){
+  const t=today(),h=new Date().getHours();
+  const slot=h<5?'night':h<11?'morning':h<15?'lunch':h<18?'after':'evening';
+  const key=t+':'+slot;if(st.slot===key)return;
+  st.slot=key;
+  const r=dayRecs(t),has=c=>r.some(x=>x.cat===c);
+  const msg={
+    morning:has('카페')?'좋은 아침! 오늘 또 산 거 있어?':'좋은 아침! 오늘 커피는 마셨어?',
+    lunch:has('식사')?'점심 잘 먹었어? 다른 거 산 건 없고?':'점심 먹었어? 뭐 먹었어?',
+    after:'오후는 어때? 커피나 간식 사 먹었어?',
+    evening:r.length?`오늘 하루 수고했어! 지금까지 ${won(sumOf(r))} 적었어. 더 쓴 거 있어?`:'오늘 하루 수고했어! 저녁은 먹었어? 오늘 쓴 거 있으면 말해줘',
+    night:'아직 안 자? 오늘 쓴 거 있으면 말해줘'
+  }[slot];
+  mochiSays(msg,slot==='lunch'&&!has('식사')||slot==='evening'&&!r.length?'meal':slot==='morning'&&!has('카페')?'cafe':'any');
+}
+
+$('#form').addEventListener('submit',e=>{e.preventDefault();const v=$('#txt').value.trim();if(!v)return;$('#txt').value='';push({w:'u',x:v});handle(v)});
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;
+  if(q==='@today'){push({w:'u',x:'오늘 얼마 썼어?'});handle('@today');return}
+  if(q.endsWith(' ')){$('#txt').value=q;$('#txt').focus();return}
+  push({w:'u',x:q});handle(q)});
+$('#chat').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=+b.closest('[data-card]').dataset.card;b.dataset.act==='ok'?confirmCard(id):cancelCard(id)});
+$('#chat').addEventListener('input',e=>{if(e.target.classList.contains('a')){const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''}});
+
+/* ---------- 정리 ---------- */
+let cur=today().slice(0,7);
+const monthOf=m=>st.recs.filter(r=>r.date.startsWith(m));
+const shiftM=(m,n)=>{let [y,mo]=m.split('-').map(Number);mo+=n;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+'-'+pad(mo)};
+function renderRep(){
+  const [y,m]=cur.split('-').map(Number);
+  const isNow=cur===today().slice(0,7);
+  $('#mon').textContent=`${y===new Date().getFullYear()?'':y+'년 '}${m}월`;
+  const rs=monthOf(cur),tot=sumOf(rs);
+  const lastDay=new Date(y,m,0).getDate(),upto=isNow?new Date().getDate():lastDay;
+  const pm=shiftM(cur,-1),prs=monthOf(pm).filter(r=>+r.date.slice(8)<=upto),ptot=sumOf(prs);
+  const by=c=>sumOf(rs.filter(r=>r.cat===c)),pby=c=>sumOf(prs.filter(r=>r.cat===c));
+  const rows=CATS.map(c=>({c,v:by(c),n:rs.filter(r=>r.cat===c).length})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  let cmp='';
+  if(ptot>0){const d=tot-ptot;cmp=`지난달 ${isNow?'같은 기간':'전체'}보다 ${won(Math.abs(d))} ${d>=0?'더 썼어':'덜 썼어'}`}
+  let h=`<div class="sumb"><div class="l">${isNow?'이번 달 지금까지':m+'월 전체'} 쓴 돈</div><div class="n">${won(tot)}</div><div class="d">${esc(cmp||(rs.length?`${rs.length}건 기록`:'아직 기록이 없어'))}</div>
+    <div class="stack">${rows.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${COL[x.c]}"></i>`).join('')}</div></div>`;
+  if(rows.length){
+    const mx=rows[0].v;
+    h+=`<div class="sec"><h3>어디에 썼나</h3>${rows.map(x=>`<div class="cr"><span class="nm"><i class="dot" style="background:${COL[x.c]}"></i>${x.c}</span><span class="bar"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COL[x.c]}"></i></span><span class="v">${won(x.v)}<small>${Math.round(x.v/tot*100)}% · ${x.n}건</small></span></div>`).join('')}</div>`;
+    // 모찌의 분석: 데이터에서 바로 계산되는 사실만
+    const tips=[];
+    tips.push(`${rows[0].c}에 제일 많이 썼어. 전체의 ${Math.round(rows[0].v/tot*100)}%야.`);
+    if(ptot>0){
+      const ch=CATS.map(c=>({c,d:by(c)-pby(c)})).sort((a,b)=>b.d-a.d);
+      if(ch[0].d>0)tips.push(`지난달${isNow?' 같은 기간':''}보다 ${ch[0].c} 지출이 ${won(ch[0].d)} 늘었어.`);
+      const dn=ch[ch.length-1];if(dn.d<0)tips.push(`${josa(dn.c,'은','는')} ${won(-dn.d)} 줄었어. 잘하고 있어!`);
+    }
+    const cafe=rs.filter(r=>r.cat==='카페');
+    if(cafe.length)tips.push(`카페는 ${cafe.length}번 갔고, 한 번에 평균 ${won(sumOf(cafe)/cafe.length)}였어.`);
+    const big=rs.slice().sort((a,b)=>b.amt-a.amt)[0];
+    tips.push(`제일 큰 지출은 ${+big.date.slice(5,7)}월 ${+big.date.slice(8)}일 ${big.desc} ${won(big.amt)}.`);
+    tips.push(`하루 평균 ${won(tot/upto)} 썼어${isNow?' (오늘까지 기준)':''}.`);
+    h+=`<div class="sec"><h3>모찌의 ${isNow?'중간':'월말'} 정리</h3><div class="talk"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
+    const days={};rs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
+    h+=`<div class="sec"><h3>내역</h3>${Object.keys(days).map(d=>`<div class="dh"><span>${esc(nice(d))}</span><span>${won(sumOf(days[d]))}</span></div>${days[d].map(r=>`<button class="row" data-id="${r.id}"><i class="dot" style="background:${COL[r.cat]||COL[DEFAULT_CAT]}"></i><span class="t"><b>${esc(r.desc)}</b><small>${esc(r.cat)}</small></span><span class="r">${won(r.amt)}</span></button>`).join('')}`).join('')}</div>`;
+  }else h+=`<div class="sec"><p class="empty">${m}월 기록이 아직 없어. 대화 탭에서 모찌한테 얘기해 줘!</p></div>`;
+  $('#rep').innerHTML=h;
+}
+$('#prev').onclick=()=>{cur=shiftM(cur,-1);renderRep()};
+$('#next').onclick=()=>{cur=shiftM(cur,1);renderRep()};
+
+function tab(which){
+  const chat=which==='chat';
+  $('#tChat').setAttribute('aria-selected',chat);$('#tRep').setAttribute('aria-selected',!chat);
+  $('#vChat').hidden=!chat;$('#dock').hidden=!chat;$('#vRep').hidden=chat;
+  if(chat)renderChat();else renderRep();
+}
+$('#tChat').onclick=()=>tab('chat');
+$('#tRep').onclick=()=>tab('rep');
+
+/* ---------- 시트 ---------- */
+let open=null;
+function show(id){open=id;$('#bd').hidden=false;$(id).hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#bd').classList.add('on');$(id).classList.add('on')}))}
+function hide(){const id=open;if(!id)return;open=null;$('#bd').classList.remove('on');$(id).classList.remove('on');setTimeout(()=>{$(id).hidden=true;if(!open)$('#bd').hidden=true},230)}
+$('#bd').onclick=hide;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=hide);
+
+let editing=null,eCat=null;
+function eChips(){$('#eCats').innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===eCat}" data-c="${c}"><i class="dot" style="background:${COL[c]}"></i>${c}</button>`).join('')}
+$('#rep').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const r=st.recs.find(x=>String(x.id)===b.dataset.id);if(!r)return;
+  editing=r;eCat=r.cat;$('#eDesc').value=r.desc;$('#eAmt').value=r.amt.toLocaleString('ko-KR');$('#eDate').value=r.date;eChips();show('#edit')});
+$('#eCats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;eCat=b.dataset.c;eChips()});
+$('#eAmt').addEventListener('input',e=>{const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''});
+$('#edit').addEventListener('submit',e=>{e.preventDefault();const amt=num($('#eAmt').value);if(!amt){toast('금액을 입력해 주세요');return}
+  const desc=$('#eDesc').value.trim()||eCat;
+  if(eCat!==editing.cat){const key=desc.split(/[,\s]/)[0].toLowerCase();if(key)st.learned[key]=eCat}
+  Object.assign(editing,{desc,amt,cat:eCat,date:$('#eDate').value||editing.date});save();hide();renderRep();toast('수정했어요')});
+$('#eDel').onclick=()=>{const r=editing;st.recs=st.recs.filter(x=>x!==r);save();hide();renderRep();toast('삭제했어요',()=>{st.recs.push(r);save();renderRep()})};
+
+let wipeArm=false;
+$('#gear').onclick=()=>{const L=Object.entries(st.learned);$('#learnedTxt').textContent=L.length?L.map(([k,c])=>`${k} → ${c}`).join(', '):'아직 없어요. 카테고리를 고쳐 주면 모찌가 기억해요.';wipeArm=false;$('#wipe').textContent='모든 기록과 대화 지우기';show('#set')};
+const backup=()=>JSON.stringify({app:'mochi-gagyebu',v:1,savedAt:new Date().toISOString(),recs:st.recs,learned:st.learned});
+$('#exp').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download=`모찌가계부-백업-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('백업 파일을 만들었어요')}catch(e){toast('안 되면 "텍스트로 복사"를 써 주세요')}};
+$('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('복사했어요. 메모 앱에 붙여 두세요')}catch(e){toast('복사가 막혀 있어요')}};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const p=JSON.parse(await f.text());if(!Array.isArray(p.recs))throw 0;
+    const ok=p.recs.filter(r=>r&&+r.amt>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:+r.id||Date.now()+Math.random(),date:r.date,desc:String(r.desc||'').slice(0,40)||'기록',amt:+r.amt,cat:CATS.includes(r.cat)?r.cat:DEFAULT_CAT}));
+    const prev={recs:st.recs,learned:st.learned};st.recs=ok;if(p.learned&&typeof p.learned==='object')st.learned=Object.fromEntries(Object.entries(p.learned).filter(([k,c])=>CATS.includes(c)).map(([k,c])=>[String(k).slice(0,20),c]));
+    save();hide();renderRep();renderChat();toast(`${ok.length}건을 불러왔어요`,()=>{Object.assign(st,prev);save();renderRep();renderChat()});
+  }catch(err){toast('백업 파일을 읽지 못했어요')}e.target.value=''};
+$('#forget').onclick=()=>{const prev=st.learned;st.learned={};save();hide();toast('배운 단어를 잊었어요',()=>{st.learned=prev;save()})};
+$('#wipe').onclick=()=>{if(!wipeArm){wipeArm=true;$('#wipe').textContent='한 번 더 누르면 모두 지워요';return}
+  const prev=JSON.parse(JSON.stringify(st));st.recs=[];st.chat=[];st.slot='';save();hide();renderRep();greet();renderChat();toast('모두 지웠어요',()=>{st=prev;save();renderRep();renderChat()})};
+
+/* iOS 키보드가 올라올 때 화면 높이 맞추기 */
+if(window.visualViewport){const vv=window.visualViewport;const fit=()=>{$('#app').style.height=vv.height+'px';window.scrollTo(0,0);const v=$('#vChat');v.scrollTop=v.scrollHeight};vv.addEventListener('resize',fit)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){greet();renderChat()}});
+
+greet();renderChat();renderRep();
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
