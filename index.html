@@ -323,11 +323,11 @@ function cardHtml(id){
     <input class="d" value="${esc(it.desc)}" placeholder="뭐 샀어?" aria-label="품목">
     <input class="a" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">
     <select aria-label="카테고리">${CATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select>
-    <div class="sp"><label><input type="checkbox" class="spc"${it.on?' checked':''}> 나눠 냈어</label><select class="spn" aria-label="몇 명이 나눴는지"${it.on?'':' disabled'}>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===it.n?' selected':''}>${n}명</option>`).join('')}</select><span class="share">${it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):''}</span></div>
+    ${it.det?`<div class="sp"><label><input type="checkbox" class="spc"${it.on?' checked':''}> 나눠 냈어</label><select class="spn" aria-label="몇 명이 나눴는지"${it.on?'':' disabled'}>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===it.n?' selected':''}>${n}명</option>`).join('')}</select><span class="share">${it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):''}</span></div>`:''}
     ${it.date!==today()?`<span class="dt">${esc(nice(it.date))}</span>`:''}</div>`).join('')}
     <div class="cb"><button type="button" class="no" data-act="no">취소</button><button type="button" class="ok" data-act="ok">저장</button></div></div>`;
 }
-function showCard(items){const id=++cardSeq;cards[id]={items:items.map(i=>({...i,guess:i.cat,on:!!i.split,n:i.split||2}))};st.chat.push({w:'c',id,d:today(),ts:Date.now()});renderChat()}
+function showCard(items){const id=++cardSeq;cards[id]={items:items.map(i=>({...i,guess:i.cat,on:!!i.split,n:i.split||2,det:!!i.split}))};st.chat.push({w:'c',id,d:today(),ts:Date.now()});renderChat()}
 
 let typing=false;
 function reply(fn){typing=true;renderChat();setTimeout(()=>{typing=false;fn();renderChat()},450+Math.random()*300)}
@@ -444,6 +444,7 @@ function syncRow(row){
   const card=row.closest('[data-card]'),c=cards[+card.dataset.card];if(!c)return;
   const it=c.items[+row.dataset.k];
   it.desc=row.querySelector('.d').value;it.amt=num(row.querySelector('.a').value);it.cat=row.querySelector('select:not(.spn)').value;
+  if(!it.det)return; // 나눠 냈다고 말한 경우에만 나눠 내기 칸이 있음
   it.on=row.querySelector('.spc').checked;it.n=+row.querySelector('.spn').value;
   row.querySelector('.spn').disabled=!it.on;
   row.querySelector('.share').textContent=it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):'';

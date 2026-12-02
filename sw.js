@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 앱 파일을 캐시합니다. 네트워크 우선이라 업데이트도 바로 반영돼요.
-const C = 'mochi-v3';
+const C = 'mochi-v4';
 const FILES = ['./', 'index.html', 'parse.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
