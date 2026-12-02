@@ -295,7 +295,8 @@ function toast(msg,undo){$('#tmsg').textContent=msg;const u=$('#tundo');u.hidden
 const cards={};let cardSeq=0;
 let pending=[];      // 금액을 기다리는 항목들
 let waitWhat=null;   // 무엇에 썼는지 기다리는 금액
-let lastQ='';        // 모찌가 마지막으로 물어본 것: cafe | meal | any
+let lastQ='';
+let lastLine='';        // 모찌가 마지막으로 물어본 것: cafe | meal | any
 
 function push(m){m.ts=Date.now();m.d=today();st.chat.push(m);if(st.chat.length>300)st.chat=st.chat.slice(-300);save();renderChat()}
 function mochiSays(text,q){lastQ=q||'';push({w:'m',x:text})}
@@ -346,7 +347,17 @@ function followUp(){
   st.asked=st.asked.d===t?st.asked:{d:t};
   if(h>=11&&!has('식사')&&!st.asked.meal){st.asked.meal=1;save();return mochiSays(h>=17?'근데 저녁은 먹었어?':'근데 밥은 먹었어?','meal')}
   if(!has('카페')&&!st.asked.cafe){st.asked.cafe=1;save();return mochiSays('커피는 마셨어?','cafe')}
-  mochiSays(pick(['또 쓴 거 있으면 말해줘!','다른 건 없어?','오늘도 잘 기록하고 있어, 최고야']),'any');
+  const n=dayRecs(t).length,days=new Set(st.recs.map(r=>r.date)).size;
+  const lines=['또 쓴 거 있으면 말해줘!','다른 건 없어?','오늘도 잘 기록하고 있어, 최고야',
+    '이렇게 꼬박꼬박 적는 거 진짜 대단한 거 알지?','적어두니까 마음이 편하다, 그치?','또 생각나면 언제든 불러줘!',
+    '기록 요정 등장! 오늘도 완벽해','너 은근 꼼꼼하다? 칭찬해','돈 쓴 것도 기억하고, 너 진짜 멋있다',
+    '오케이 접수 완료! 더 있으면 말해줘','이 정도면 가계부 장인이야','오늘 하루도 고생 많았어, 쉬엄쉬엄 해',
+    `오늘 벌써 ${n}개째 기록이야!`];
+  if(days>=3)lines.push(`벌써 ${days}일째 같이 기록하고 있네. 고마워!`);
+  if(h>=21)lines.push('늦게까지 고생했어. 푹 쉬어!','오늘 기록 끝? 잘 자!');
+  if(h<11)lines.push('아침부터 부지런하다!');
+  const pool=lines.filter(x=>x!==lastLine);lastLine=pick(pool);
+  mochiSays(lastLine,'any');
 }
 
 function confirmCard(id){
@@ -370,7 +381,7 @@ function confirmCard(id){
     const fun=items.find(i=>i.cat==='식사'||i.cat==='카페')||items[0];
     let s=(items.length>1?`${items.length}개 다 적었어! `:'')+pick(REACT[fun.cat]).replace('{d}',fun.desc);
     const tot=sumOf(dayRecs(today()));
-    if(items.some(i=>i.n))s+='\n나눠 낸 건 내 몫만 적었어.';
+    if(items.some(i=>i.n))s+='\n'+pick(['나눠 낸 건 네가 낸 만큼만 적었어.','같이 낸 건 네가 낸 돈만 적어뒀어!','N빵한 건 네 몫만 쏙 적었어.']);
     s+=items.some(i=>i.date===today())?`\n오늘 지금까지 ${won(tot)} 썼어.`:'';
     mochiSays(s);
     setTimeout(()=>reply(()=>{if(pending.length)askPending();else followUp()}),500);
