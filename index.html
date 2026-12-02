@@ -98,6 +98,8 @@ header{flex:none;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16
 .rc .tot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0 6px;font-weight:800}
 .rc .tot .r{font-variant-numeric:tabular-nums}
 
+.qa{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px 40px}
+.qa .chip{border-color:var(--acc);color:var(--accInk)}
 .dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 12px calc(env(safe-area-inset-bottom) + 8px)}
 .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
 .quick::-webkit-scrollbar{display:none}
@@ -271,9 +273,10 @@ const ICON={
 const COL={'식사':'var(--c0)','카페':'var(--c1)','화장품·옷':'var(--c2)','주유·관리비·교통':'var(--c3)','경조사':'var(--c4)','생활비':'var(--c5)'};
 const K='mochi.v1';
 const DOW='일월화수목금토';
-let st={recs:[],chat:[],learned:{},slot:'',asked:{}};
+let st={recs:[],chat:[],learned:{},slot:'',asked:{},budgets:{},saved:[],hintBudget:0};
 try{const r=localStorage.getItem(K);if(r){const p=JSON.parse(r);for(const k of Object.keys(st))if(p[k]!=null)st[k]=p[k]}}catch(e){}
 let warned=false;
+st.chat=st.chat.filter(m=>m.w!=='q'&&m.w!=='c');
 function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){if(!warned){warned=true;toast('여기서는 저장이 안 돼요. 설치한 앱에서 써 주세요')}}}
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 const num=s=>+String(s).replace(/[^0-9]/g,'')||0;
@@ -310,6 +313,7 @@ function renderChat(){
     if(m.w==='u')h+=`<div class="msg u"><div class="bub">${esc(m.x)}</div></div>`;
     else if(m.w==='m')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub">${esc(m.x)}</div></div>`;
     else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div class="rr">${badge(i.cat,1)}<span class="l"><b>${esc(i.desc)}</b><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
+    else if(m.w==='q'&&decs[m.id])h+=`<div class="qa" data-dec="${m.id}">${m.opts.map(([v,l])=>`<button class="chip" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
     else if(m.w==='c'&&cards[m.id])h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>${cardHtml(m.id)}</div>`;
     lastW=m.w;
   }
@@ -399,6 +403,18 @@ function handle(text){
     const r=dayRecs(t0);
     return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
   }
+  if(/예산/.test(text))return reply(()=>handleBudget(text));
+  if(waitPrice){
+    const w=waitPrice;waitPrice=null;
+    const a=(parse(text,st.learned).items.find(i=>i.amt)||{}).amt;
+    if(a)return reply(()=>startDecide(w.desc,w.cat,a));
+  }
+  if(BUY.test(text)){
+    const its=parse(text,st.learned).items,it=its.find(i=>i.amt)||its[0]||{};
+    const desc=it.desc||'그거',cat=it.cat||DEFAULT_CAT;
+    if(!it.amt){waitPrice={desc,cat};return reply(()=>mochiSays(`${josa(desc,'은','는')} 얼마야?`))}
+    return reply(()=>startDecide(desc,cat,it.amt));
+  }
   const {items,day,split}=parse(text,st.learned);
   const date=addDays(t0,day);
   items.forEach(i=>{i.date=date;i.split=split});
@@ -450,7 +466,8 @@ $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(q==='@today'){push({w:'u',x:'오늘 얼마 썼어?'});handle('@today');return}
   if(q.endsWith(' ')){$('#txt').value=q;$('#txt').focus();return}
   push({w:'u',x:q});handle(q)});
-$('#chat').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=+b.closest('[data-card]').dataset.card;b.dataset.act==='ok'?confirmCard(id):cancelCard(id)});
+$('#chat').addEventListener('click',e=>{const q=e.target.closest('.qa [data-v]');if(q){const id=+q.closest('[data-dec]').dataset.dec;st.chat=st.chat.filter(m=>!(m.w==='q'&&m.id===id));push({w:'u',x:q.textContent});answerDecide(id,q.dataset.v);return}
+  const b=e.target.closest('[data-act]');if(!b)return;const id=+b.closest('[data-card]').dataset.card;b.dataset.act==='ok'?confirmCard(id):cancelCard(id)});
 function syncRow(row){
   const card=row.closest('[data-card]'),c=cards[+card.dataset.card];if(!c)return;
   const it=c.items[+row.dataset.k];
@@ -465,6 +482,67 @@ const onCardEdit=e=>{const row=e.target.closest('.ci');if(!row)return;
   syncRow(row)};
 $('#chat').addEventListener('input',onCardEdit);
 $('#chat').addEventListener('change',onCardEdit);
+
+/* ---------- 살까 말까 & 예산 ---------- */
+const BUY=/(살까|사도\s?될까|사도\s?돼|살려고|사려고|사려는|살라고|살지\s?말지|지를까|질러도|지르고\s?싶|구매할까|사고\s?싶|어떻게\s?생각|어때\s?\?)/;
+const BCAT=[[/옷|화장품|쇼핑|패션/,'화장품·옷'],[/식사|밥|식비|외식|먹는/,'식사'],[/카페|커피/,'카페'],[/교통|주유|기름|관리비|차/,'주유·관리비·교통'],[/경조사/,'경조사'],[/생활비|생활/,'생활비']];
+const budCat=t=>{for(const [re,c] of BCAT)if(re.test(t))return c;return '전체'};
+const budName=c=>c==='전체'?'한 달 전체':c;
+const decs={};let decSeq=0,waitPrice=null;
+const savedIn=m=>st.saved.filter(x=>x.date.startsWith(m));
+function pushAsk(id,opts){st.chat.push({w:'q',id,opts,d:today(),ts:Date.now()});renderChat()}
+
+function handleBudget(text){
+  const c=budCat(text.replace(/예산/g,''));
+  const m=today().slice(0,7),rs=monthOf(m);
+  if(/(없애|삭제|지워|취소|빼)/.test(text)){
+    if(st.budgets[c]){delete st.budgets[c];save();return mochiSays(`${budName(c)} 예산 없앴어!`)}
+    return mochiSays(`${budName(c)} 예산은 원래 정해진 게 없었어.`);
+  }
+  const a=(parse(text,{}).items.find(i=>i.amt)||{}).amt;
+  if(a){st.budgets[c]=a;save();
+    const used=c==='전체'?sumOf(rs):sumOf(rs.filter(r=>r.cat===c));
+    return mochiSays(`좋아! ${c==='전체'?'한 달 전체 예산':c+' 한 달 예산'}을 ${won(a)}으로 정해둘게.\n이번 달은 지금까지 ${won(used)} 썼으니까 ${used<=a?won(a-used)+' 남았어':won(used-a)+' 넘었어'}.\n살까 말까 물어보면 이것도 같이 봐줄게!`)}
+  const L=Object.entries(st.budgets);
+  if(!L.length)return mochiSays('아직 정한 예산이 없어.\n"옷 예산 10만원"이나 "한 달 예산 150만원"처럼 말해주면 정해둘게!');
+  mochiSays('이번 달 예산은 이래:\n'+L.map(([k,b])=>{const u=k==='전체'?sumOf(rs):sumOf(rs.filter(r=>r.cat===k));return `· ${budName(k)} ${won(b)} 중 ${won(u)} 썼어 (${u<=b?won(b-u)+' 남음':won(u-b)+' 초과'})`}).join('\n'));
+}
+
+function startDecide(desc,cat,price){
+  const m=today().slice(0,7),d=+today().slice(8),rs=monthOf(m);
+  const cr=rs.filter(r=>r.cat===cat),c=sumOf(cr);
+  const pc=sumOf(monthOf(shiftM(m,-1)).filter(r=>r.cat===cat&&+r.date.slice(8)<=d));
+  const tot=sumOf(rs)+price,after=c+price;
+  const L=[`${desc} ${won(price)}! 같이 볼까?`];
+  L.push(`· 이번 달 ${cat}에 지금까지 ${won(c)} 썼어${cr.length?` (${cr.length}번)`:''}`);
+  if(pc||c)L.push(`· 지난달 이맘때는 ${won(pc)}이었어`);
+  L.push(`· 이거까지 사면 ${cat} ${won(after)}, 이번 달 지출의 ${Math.round(after/tot*100)}%가 돼`);
+  const b=st.budgets[cat];if(b)L.push(after<=b?`· ${cat} 예산 ${won(b)}에서 ${won(b-after)} 남아`:`· ${cat} 예산 ${won(b)}보다 ${won(after-b)} 넘어`);
+  const B=st.budgets['전체'];if(B)L.push(tot<=B?`· 한 달 예산은 ${won(B-tot)} 남게 돼`:`· 한 달 예산보다 ${won(tot-B)} 넘게 돼`);
+  const sv=sumOf(savedIn(m));if(sv)L.push(`· 이번 달 참아서 아낀 돈은 ${won(sv)}이야`);
+  if(!b&&!B&&!st.hintBudget){st.hintBudget=1;L.push('(예산을 정해두면 더 정확히 봐줄게. "옷 예산 10만원"처럼 말해줘)')}
+  mochiSays(L.join('\n'));
+  const id=++decSeq;decs[id]={desc,cat,price,step:1};
+  setTimeout(()=>reply(()=>{mochiSays('넌 어떻게 생각해? 꼭 필요한 거야, 아니면 갖고 싶은 거야?');pushAsk(id,[['need','꼭 필요해'],['want','갖고 싶어'],['idk','잘 모르겠어']])}),300);
+}
+function answerDecide(id,v){
+  const x=decs[id];if(!x)return;
+  if(x.step===1){
+    x.step=2;
+    reply(()=>{
+      mochiSays({need:'꼭 필요한 거면 사는 쪽이 맞는 것 같아. 그래도 결정은 네가 해!',want:'갖고 싶은 것도 충분히 이유가 되지! 근데 비슷한 거 이미 있진 않아?',idk:'그럼 하루만 더 생각해 보는 것도 방법이야. 그래도 계속 생각나면 진짜 필요한 걸 수도 있어.'}[v]);
+      pushAsk(id,[['buy','살래'],['skip','참을래'],['later','더 생각해볼래']]);
+    });
+    return;
+  }
+  delete decs[id];
+  if(v==='buy')return reply(()=>{mochiSays('좋아! 샀으면 이렇게 적어둘게');showCard([{desc:x.desc,amt:x.price,cat:x.cat,date:today()}])});
+  if(v==='skip'){
+    st.saved.push({id:Date.now(),date:today(),desc:x.desc,amt:x.price,cat:x.cat});save();bounce();
+    return reply(()=>mochiSays(`대단해! ${x.desc} ${won(x.price)} 참았어.\n이번 달 참아서 아낀 돈은 ${won(sumOf(savedIn(today().slice(0,7))))}이야.`));
+  }
+  reply(()=>mochiSays('좋아, 천천히 생각해 봐. 다시 물어보면 또 같이 봐줄게!'));
+}
 
 /* ---------- 정리 ---------- */
 let cur=today().slice(0,7);
@@ -487,13 +565,13 @@ function renderRep(){
   let cmp='';
   const base=isAll?ptot:pby(filt),now=isAll?tot:ftot;
   if(base>0){const d=now-base;cmp=`지난달 ${isNow?'같은 기간':'전체'}보다 <b>${won(Math.abs(d))} ${d>=0?'더':'덜'}</b> 썼어`}
-  let h=`<div class="hero"><div class="l">${isAll?'':esc(filt)+' · '}${isNow?'이번 달 지금까지':m+'월 전체'}</div><div class="n">${won(now)}</div><div class="d">${cmp||(rs.length?`${rs.length}건 기록`:'아직 기록이 없어')}</div>
+  let h=`<div class="hero"><div class="l">${isAll?'':esc(filt)+' · '}${isNow?'이번 달 지금까지':m+'월 전체'}</div><div class="n">${won(now)}</div><div class="d">${cmp||(rs.length?`${rs.length}건 기록`:'아직 기록이 없어')}</div>${(()=>{const b=st.budgets[isAll?'전체':filt];return b?`<div class="d">${isAll?'한 달':esc(filt)} 예산 ${won(b)} 중 <b>${now<=b?won(b-now)+' 남음':won(now-b)+' 초과'}</b></div>`:''})()}${isAll&&sumOf(savedIn(cur))?`<div class="d">참아서 아낀 돈 <b>${won(sumOf(savedIn(cur)))}</b></div>`:''}
     ${isAll&&rows.length?`<div class="stack">${rows.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${COL[x.c]}"></i>`).join('')}</div>`:''}</div>`;
   // 카테고리 필터
   h+=`<div class="filters">${['전체',...CATS].map(c=>`<button class="chip" data-f="${c}" aria-pressed="${c===filt}">${c}${c!=='전체'&&by(c)?'':''}</button>`).join('')}</div>`;
   if(isAll&&rows.length){
     const mx=rows[0].v;
-    h+=`<div class="sec"><h3>어디에 썼나</h3>${rows.map(x=>`<button class="cr" data-f="${x.c}">${badge(x.c,1)}<span class="nm">${x.c}</span><span class="bar"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COL[x.c]}"></i></span><span class="v">${won(x.v)}<small>${Math.round(x.v/tot*100)}% · ${x.n}건</small></span></button>`).join('')}</div>`;
+    h+=`<div class="sec"><h3>어디에 썼나</h3>${rows.map(x=>`<button class="cr" data-f="${x.c}">${badge(x.c,1)}<span class="nm">${x.c}</span><span class="bar"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COL[x.c]}"></i></span><span class="v">${won(x.v)}<small>${st.budgets[x.c]?`예산의 ${Math.round(x.v/st.budgets[x.c]*100)}%`:`${Math.round(x.v/tot*100)}% · ${x.n}건`}</small></span></button>`).join('')}</div>`;
     // 모찌의 분석: 데이터에서 바로 계산되는 사실만
     const tips=[];
     tips.push(`${rows[0].c}에 제일 많이 썼어. 전체의 ${Math.round(rows[0].v/tot*100)}%야.`);
@@ -503,10 +581,11 @@ function renderRep(){
       const dn=ch[ch.length-1];if(dn.d<0)tips.push(`${josa(dn.c,'은','는')} ${won(-dn.d)} 줄었어. 잘하고 있어!`);
     }
     const cafe=all.filter(r=>r.cat==='카페');
-    if(cafe.length)tips.push(`카페는 ${cafe.length}번 갔고, 한 번에 평균 ${won(sumOf(cafe)/cafe.length)}였어.`);
+    if(cafe.length)tips.push(`카페는 ${cafe.length}번 갔고, 한 번에 평균 ${won(sumOf(cafe)/cafe.length)}이었어.`);
     const big=all.slice().sort((a,b)=>b.amt-a.amt)[0];
     tips.push(`제일 큰 지출은 ${+big.date.slice(5,7)}월 ${+big.date.slice(8)}일 ${big.desc} ${won(big.amt)}.`);
     tips.push(`하루 평균 ${won(tot/upto)} 썼어${isNow?' (오늘까지 기준)':''}.`);
+    {const sv=savedIn(cur);if(sv.length)tips.push(`살까 말까 하다 ${sv.length}번 참아서 ${won(sumOf(sv))} 아꼈어. 잘했어!`)}
     h+=`<div class="sec"><h3>모찌의 ${isNow?'중간':'월말'} 정리</h3><div class="talk"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
   }
   // 타임라인
@@ -552,13 +631,15 @@ $('#eDel').onclick=()=>{const r=editing;st.recs=st.recs.filter(x=>x!==r);save();
 
 let wipeArm=false;
 $('#gear').onclick=()=>{const L=Object.entries(st.learned);$('#learnedTxt').textContent=L.length?L.map(([k,c])=>`${k} → ${c}`).join(', '):'아직 없어요. 카테고리를 고쳐 주면 모찌가 기억해요.';wipeArm=false;$('#wipe').textContent='모든 기록과 대화 지우기';show('#set')};
-const backup=()=>JSON.stringify({app:'mochi-gagyebu',v:1,savedAt:new Date().toISOString(),recs:st.recs,learned:st.learned});
+const backup=()=>JSON.stringify({app:'mochi-gagyebu',v:1,savedAt:new Date().toISOString(),recs:st.recs,learned:st.learned,budgets:st.budgets,saved:st.saved});
 $('#exp').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download=`모찌가계부-백업-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('백업 파일을 만들었어요')}catch(e){toast('안 되면 "텍스트로 복사"를 써 주세요')}};
 $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('복사했어요. 메모 앱에 붙여 두세요')}catch(e){toast('복사가 막혀 있어요')}};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const p=JSON.parse(await f.text());if(!Array.isArray(p.recs))throw 0;
     const ok=p.recs.filter(r=>r&&+r.amt>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:+r.id||Date.now()+Math.random(),date:r.date,desc:String(r.desc||'').slice(0,40)||'기록',amt:+r.amt,cat:CATS.includes(r.cat)?r.cat:DEFAULT_CAT,...(+r.n>=2&&+r.total>0?{n:+r.n,total:+r.total}:{})}));
-    const prev={recs:st.recs,learned:st.learned};st.recs=ok;if(p.learned&&typeof p.learned==='object')st.learned=Object.fromEntries(Object.entries(p.learned).filter(([k,c])=>CATS.includes(c)).map(([k,c])=>[String(k).slice(0,20),c]));
+    const prev={recs:st.recs,learned:st.learned,budgets:st.budgets,saved:st.saved};st.recs=ok;
+    if(p.budgets&&typeof p.budgets==='object')st.budgets=Object.fromEntries(Object.entries(p.budgets).filter(([k,v])=>(k==='전체'||CATS.includes(k))&&+v>0).map(([k,v])=>[k,+v]));
+    if(Array.isArray(p.saved))st.saved=p.saved.filter(x=>x&&+x.amt>0&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x=>({id:+x.id||Date.now(),date:x.date,desc:String(x.desc||'').slice(0,40),amt:+x.amt,cat:CATS.includes(x.cat)?x.cat:DEFAULT_CAT}));if(p.learned&&typeof p.learned==='object')st.learned=Object.fromEntries(Object.entries(p.learned).filter(([k,c])=>CATS.includes(c)).map(([k,c])=>[String(k).slice(0,20),c]));
     save();hide();renderRep();renderChat();toast(`${ok.length}건을 불러왔어요`,()=>{Object.assign(st,prev);save();renderRep();renderChat()});
   }catch(err){toast('백업 파일을 읽지 못했어요')}e.target.value=''};
 $('#forget').onclick=()=>{const prev=st.learned;st.learned={};save();hide();toast('배운 단어를 잊었어요',()=>{st.learned=prev;save()})};
