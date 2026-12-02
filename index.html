@@ -71,6 +71,12 @@ header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe
 .ci .a{text-align:right;font-variant-numeric:tabular-nums}
 .ci select{grid-column:1/-1;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .ci .dt{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.sp{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.sp label{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-weight:600;min-height:40px;font-size:14px}
+.sp input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);margin:0}
+.ci .sp select{grid-column:auto;width:auto;min-height:38px;padding:4px 30px 4px 10px}
+.ci .sp select:disabled{opacity:.4}
+.share{margin-left:auto;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cb{display:flex;gap:8px;margin-top:10px}
 .cb button{flex:1;min-height:44px;border-radius:12px;font-weight:700;border:0}
 .ok{background:var(--acc);color:var(--accK)}
@@ -79,7 +85,10 @@ header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe
 .rc div{display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .rc .r{font-variant-numeric:tabular-nums;white-space:nowrap}
 .rc .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-weight:800}
-.rc small{color:var(--mute);font-size:13px}
+.rc small{color:var(--mute);font-size:13px;padding-left:15px}
+.rc .l{display:flex;flex-direction:column;flex:1}
+.rc div+div{margin-top:4px}
+.rc .tot{align-items:center}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
 
 .dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px)}
@@ -211,7 +220,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
   <div class="grab"></div>
   <div class="sh"><h3>기록 수정</h3><button type="button" class="ib" data-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <label for="eDesc">뭐 샀어?</label><input id="eDesc" class="fld" maxlength="40">
-  <label for="eAmt">금액</label><input id="eAmt" class="fld" inputmode="numeric">
+  <label for="eAmt">금액 (내가 낸 돈)</label><input id="eAmt" class="fld" inputmode="numeric"><p class="note" id="eSplit" hidden></p>
   <label>카테고리</label><div class="chips" id="eCats"></div>
   <label for="eDate">날짜</label><input id="eDate" type="date" class="fld">
   <div class="btns"><button type="button" class="ghost danger" id="eDel" style="flex:none">삭제</button><button class="pri">저장</button></div>
@@ -277,7 +286,7 @@ function renderChat(){
     const cont=(m.w!=='u'&&lastW!=='u'&&lastW)?' cont':'';
     if(m.w==='u')h+=`<div class="msg u"><div class="bub">${esc(m.x)}</div></div>`;
     else if(m.w==='m')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub">${esc(m.x)}</div></div>`;
-    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div><span><i class="dot" style="background:${COL[i.cat]||COL[DEFAULT_CAT]}"></i>${esc(i.desc)} <small>${esc(i.cat)}${i.date!==m.d?' · '+esc(nice(i.date).replace(/ \S+요일/,'')):''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
+    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div><span class="l"><span><i class="dot" style="background:${COL[i.cat]||COL[DEFAULT_CAT]}"></i>${esc(i.desc)}</span><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
     else if(m.w==='c'&&cards[m.id])h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>${cardHtml(m.id)}</div>`;
     lastW=m.w;
   }
@@ -292,10 +301,11 @@ function cardHtml(id){
     <input class="d" value="${esc(it.desc)}" placeholder="뭐 샀어?" aria-label="품목">
     <input class="a" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">
     <select aria-label="카테고리">${CATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select>
+    <div class="sp"><label><input type="checkbox" class="spc"${it.on?' checked':''}> 나눠 냈어</label><select class="spn" aria-label="몇 명이 나눴는지"${it.on?'':' disabled'}>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===it.n?' selected':''}>${n}명</option>`).join('')}</select><span class="share">${it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):''}</span></div>
     ${it.date!==today()?`<span class="dt">${esc(nice(it.date))}</span>`:''}</div>`).join('')}
     <div class="cb"><button type="button" class="no" data-act="no">취소</button><button type="button" class="ok" data-act="ok">저장</button></div></div>`;
 }
-function showCard(items){const id=++cardSeq;cards[id]={items:items.map(i=>({...i,guess:i.cat}))};st.chat.push({w:'c',id,d:today(),ts:Date.now()});renderChat()}
+function showCard(items){const id=++cardSeq;cards[id]={items:items.map(i=>({...i,guess:i.cat,on:!!i.split,n:i.split||2}))};st.chat.push({w:'c',id,d:today(),ts:Date.now()});renderChat()}
 
 let typing=false;
 function reply(fn){typing=true;renderChat();setTimeout(()=>{typing=false;fn();renderChat()},450+Math.random()*300)}
@@ -319,25 +329,26 @@ function followUp(){
 
 function confirmCard(id){
   const c=cards[id];if(!c)return;
-  const el=document.querySelector(`[data-card="${id}"]`);
   const items=[];
-  el.querySelectorAll('.ci').forEach(row=>{
-    const it=c.items[+row.dataset.k];
-    const desc=row.querySelector('.d').value.trim().slice(0,40),amt=num(row.querySelector('.a').value),cat=row.querySelector('select').value;
-    if(!amt)return;
+  c.items.forEach(it=>{
+    const desc=String(it.desc||'').trim().slice(0,40),total=it.amt,cat=it.cat;
+    if(!total)return;
     if(desc&&cat!==it.guess){const key=desc.split(/[,\s]/)[0].toLowerCase();if(key.length>=1)st.learned[key]=cat}
-    items.push({id:Date.now()+items.length+Math.random(),date:it.date,desc:desc||cat,amt,cat});
+    const r={id:Date.now()+items.length+Math.random(),date:it.date,desc:desc||cat,amt:total,cat};
+    if(it.on){r.amt=Math.ceil(total/it.n);r.total=total;r.n=it.n}
+    items.push(r);
   });
   delete cards[id];
   st.chat=st.chat.filter(m=>!(m.w==='c'&&m.id===id));
   if(!items.length){renderChat();return}
   st.recs.push(...items);
-  push({w:'r',items:items.map(({date,desc,amt,cat})=>({date,desc,amt,cat}))});
+  push({w:'r',items:items.map(({date,desc,amt,cat,total,n})=>({date,desc,amt,cat,total,n}))});
   bounce();
   reply(()=>{
     const fun=items.find(i=>i.cat==='식사'||i.cat==='카페')||items[0];
     let s=(items.length>1?`${items.length}개 다 적었어! `:'')+pick(REACT[fun.cat]).replace('{d}',fun.desc);
     const tot=sumOf(dayRecs(today()));
+    if(items.some(i=>i.n))s+='\n나눠 낸 건 내 몫만 적었어.';
     s+=items.some(i=>i.date===today())?`\n오늘 지금까지 ${won(tot)} 썼어.`:'';
     mochiSays(s);
     setTimeout(()=>reply(()=>{if(pending.length)askPending();else followUp()}),500);
@@ -355,12 +366,12 @@ function handle(text){
     const r=dayRecs(t0);
     return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
   }
-  const {items,day}=parse(text,st.learned);
+  const {items,day,split}=parse(text,st.learned);
   const date=addDays(t0,day);
-  items.forEach(i=>i.date=date);
+  items.forEach(i=>{i.date=date;i.split=split});
 
   if(pending.length){
-    if(items.length===1&&!items[0].desc&&items[0].amt){const p=pending.shift();p.amt=items[0].amt;return reply(()=>showCard([p]))}
+    if(items.length===1&&!items[0].desc&&items[0].amt){const p=pending.shift();p.amt=items[0].amt;if(split)p.split=split;return reply(()=>showCard([p]))}
     if(NEG.test(text)){pending=[];return reply(()=>mochiSays('알겠어, 그건 빼둘게!'))}
     pending=[];
   }
@@ -407,7 +418,19 @@ $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(q.endsWith(' ')){$('#txt').value=q;$('#txt').focus();return}
   push({w:'u',x:q});handle(q)});
 $('#chat').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=+b.closest('[data-card]').dataset.card;b.dataset.act==='ok'?confirmCard(id):cancelCard(id)});
-$('#chat').addEventListener('input',e=>{if(e.target.classList.contains('a')){const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''}});
+function syncRow(row){
+  const card=row.closest('[data-card]'),c=cards[+card.dataset.card];if(!c)return;
+  const it=c.items[+row.dataset.k];
+  it.desc=row.querySelector('.d').value;it.amt=num(row.querySelector('.a').value);it.cat=row.querySelector('select:not(.spn)').value;
+  it.on=row.querySelector('.spc').checked;it.n=+row.querySelector('.spn').value;
+  row.querySelector('.spn').disabled=!it.on;
+  row.querySelector('.share').textContent=it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):'';
+}
+const onCardEdit=e=>{const row=e.target.closest('.ci');if(!row)return;
+  if(e.target.classList.contains('a')){const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''}
+  syncRow(row)};
+$('#chat').addEventListener('input',onCardEdit);
+$('#chat').addEventListener('change',onCardEdit);
 
 /* ---------- 정리 ---------- */
 let cur=today().slice(0,7);
@@ -444,7 +467,7 @@ function renderRep(){
     tips.push(`하루 평균 ${won(tot/upto)} 썼어${isNow?' (오늘까지 기준)':''}.`);
     h+=`<div class="sec"><h3>모찌의 ${isNow?'중간':'월말'} 정리</h3><div class="talk"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
     const days={};rs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
-    h+=`<div class="sec"><h3>내역</h3>${Object.keys(days).map(d=>`<div class="dh"><span>${esc(nice(d))}</span><span>${won(sumOf(days[d]))}</span></div>${days[d].map(r=>`<button class="row" data-id="${r.id}"><i class="dot" style="background:${COL[r.cat]||COL[DEFAULT_CAT]}"></i><span class="t"><b>${esc(r.desc)}</b><small>${esc(r.cat)}</small></span><span class="r">${won(r.amt)}</span></button>`).join('')}`).join('')}</div>`;
+    h+=`<div class="sec"><h3>내역</h3>${Object.keys(days).map(d=>`<div class="dh"><span>${esc(nice(d))}</span><span>${won(sumOf(days[d]))}</span></div>${days[d].map(r=>`<button class="row" data-id="${r.id}"><i class="dot" style="background:${COL[r.cat]||COL[DEFAULT_CAT]}"></i><span class="t"><b>${esc(r.desc)}</b><small>${esc(r.cat)}${r.n?` · ${won(r.total)} ÷ ${r.n}명`:''}</small></span><span class="r">${won(r.amt)}</span></button>`).join('')}`).join('')}</div>`;
   }else h+=`<div class="sec"><p class="empty">${m}월 기록이 아직 없어. 대화 탭에서 모찌한테 얘기해 줘!</p></div>`;
   $('#rep').innerHTML=h;
 }
@@ -469,12 +492,13 @@ $('#bd').onclick=hide;document.querySelectorAll('[data-close]').forEach(b=>b.onc
 let editing=null,eCat=null;
 function eChips(){$('#eCats').innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===eCat}" data-c="${c}"><i class="dot" style="background:${COL[c]}"></i>${c}</button>`).join('')}
 $('#rep').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const r=st.recs.find(x=>String(x.id)===b.dataset.id);if(!r)return;
-  editing=r;eCat=r.cat;$('#eDesc').value=r.desc;$('#eAmt').value=r.amt.toLocaleString('ko-KR');$('#eDate').value=r.date;eChips();show('#edit')});
+  editing=r;eCat=r.cat;$('#eSplit').hidden=!r.n;$('#eSplit').textContent=r.n?`전체 ${won(r.total)}을 ${r.n}명이 나눈 내 몫이에요. 금액을 바꾸면 나눈 기록은 지워져요.`:'';$('#eDesc').value=r.desc;$('#eAmt').value=r.amt.toLocaleString('ko-KR');$('#eDate').value=r.date;eChips();show('#edit')});
 $('#eCats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;eCat=b.dataset.c;eChips()});
 $('#eAmt').addEventListener('input',e=>{const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''});
 $('#edit').addEventListener('submit',e=>{e.preventDefault();const amt=num($('#eAmt').value);if(!amt){toast('금액을 입력해 주세요');return}
   const desc=$('#eDesc').value.trim()||eCat;
   if(eCat!==editing.cat){const key=desc.split(/[,\s]/)[0].toLowerCase();if(key)st.learned[key]=eCat}
+  if(amt!==editing.amt){delete editing.total;delete editing.n}
   Object.assign(editing,{desc,amt,cat:eCat,date:$('#eDate').value||editing.date});save();hide();renderRep();toast('수정했어요')});
 $('#eDel').onclick=()=>{const r=editing;st.recs=st.recs.filter(x=>x!==r);save();hide();renderRep();toast('삭제했어요',()=>{st.recs.push(r);save();renderRep()})};
 
@@ -485,7 +509,7 @@ $('#exp').onclick=()=>{try{const a=document.createElement('a');a.href=URL.create
 $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(backup());toast('복사했어요. 메모 앱에 붙여 두세요')}catch(e){toast('복사가 막혀 있어요')}};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const p=JSON.parse(await f.text());if(!Array.isArray(p.recs))throw 0;
-    const ok=p.recs.filter(r=>r&&+r.amt>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:+r.id||Date.now()+Math.random(),date:r.date,desc:String(r.desc||'').slice(0,40)||'기록',amt:+r.amt,cat:CATS.includes(r.cat)?r.cat:DEFAULT_CAT}));
+    const ok=p.recs.filter(r=>r&&+r.amt>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({id:+r.id||Date.now()+Math.random(),date:r.date,desc:String(r.desc||'').slice(0,40)||'기록',amt:+r.amt,cat:CATS.includes(r.cat)?r.cat:DEFAULT_CAT,...(+r.n>=2&&+r.total>0?{n:+r.n,total:+r.total}:{})}));
     const prev={recs:st.recs,learned:st.learned};st.recs=ok;if(p.learned&&typeof p.learned==='object')st.learned=Object.fromEntries(Object.entries(p.learned).filter(([k,c])=>CATS.includes(c)).map(([k,c])=>[String(k).slice(0,20),c]));
     save();hide();renderRep();renderChat();toast(`${ok.length}건을 불러왔어요`,()=>{Object.assign(st,prev);save();renderRep();renderChat()});
   }catch(err){toast('백업 파일을 읽지 못했어요')}e.target.value=''};
