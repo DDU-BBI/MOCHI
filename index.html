@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>모찌 가계부</title>
-<meta name="theme-color" content="#ffd9e3">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,39 +14,45 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-/* VOICE: 다정한 친구와의 메신저. 가볍고 말랑하게, 숫자는 정확하게.
-   IDEA: 찹쌀떡 친구 모찌와 나누는 채팅방 + 월말 영수증.
-   PICTURE: 대화 맨 위 큰 모찌(표정이 바뀜), 저장하면 영수증 말풍선.
-   COLOUR and TYPE: 떡 분홍 #ffd9e3 바탕 띠, 흰 떡, 진한 팥색 글자 #2b1d22, 포인트 #ff5c8a / 시스템 한글 서체.
-   LAYOUT: 상단 모찌+탭, 가운데 대화(또는 정리), 하단 입력창. 폰 한 열. */
+/* VOICE: 깔끔한 생활 앱. 말은 다정하게, 화면은 담백하게.
+   IDEA: 예약 타임라인처럼 날짜별로 이어지는 지출 기록 + 친구 모찌와의 채팅.
+   PICTURE: 대화 위 큰 모찌, 정리 탭은 카테고리 아이콘 배지가 세로선으로 이어지는 타임라인.
+   COLOUR and TYPE: 흰 바탕, 파랑 #2e6bf0 하나로 포인트, 회색 정보 글자, 카테고리별 옅은 배지 / 시스템 한글 서체.
+   LAYOUT: 상단 모찌+탭, 가운데 대화 또는 정리, 하단 입력창. 폰 한 열. */
 :root{color-scheme:light dark;
---bg:light-dark(#fff,#191114);--ink:light-dark(#2b1d22,#f6e9ee);--mute:light-dark(#86707a,#b39ea8);
---line:light-dark(#f1e3e8,#33232a);--rice:light-dark(#ffd9e3,#3a2029);--riceK:light-dark(#2b1d22,#ffd9e3);
---soft:light-dark(#fff4f7,#24171c);--acc:#ff5c8a;--accK:#fff;--me:light-dark(#2b1d22,#ff8fab);--meK:light-dark(#fff,#2b1d22);
---c0:#ff8a4c;--c1:#a0673d;--c2:#e5579b;--c3:#3d7be0;--c4:#8e62d9;--c5:#2fae8f}
+--bg:light-dark(#fff,#111317);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#8a8f99,#9aa0ab);
+--line:light-dark(#eceef2,#262a31);--soft:light-dark(#f4f5f7,#1c1f25);--acc:#2e6bf0;--accSoft:light-dark(#eef3ff,#18233d);--accInk:light-dark(#1f5ae0,#8fb2ff);
+--sun:#e5483b;
+--c0:#ff7a45;--c1:#a26a3f;--c2:#e0559b;--c3:#2e6bf0;--c4:#8e62d9;--c5:#1fa37a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-button,input,select{font:inherit;color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
-header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe-area-inset-top) + 6px) 12px 8px;display:flex;align-items:center;gap:10px}
+/* 상단바: 아이폰 상태바 바로 아래가 흐려지는 구간을 피하도록 위 여백을 넉넉히 */
+header{flex:none;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 .av{width:40px;height:40px;flex:none}
-.hn{flex:1;line-height:1.2}
-.hn b{font-size:18px;display:block}
-.hn small{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tabs{display:flex;background:rgba(43,29,34,.08);border-radius:12px;padding:3px}
-.tabs button{border:0;background:none;border-radius:9px;padding:0 14px;min-height:38px;font-weight:700;opacity:.65}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.hn{flex:1;line-height:1.25}
+.hn b{font-size:19px;display:block;font-weight:800}
+.hn small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabs{display:flex;gap:6px}
+.tabs button,.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 16px;min-height:38px;font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-selected=true],.chip[aria-pressed=true]{border:1.5px solid var(--acc);color:var(--accInk);background:var(--accSoft);font-weight:700}
 .view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .view[hidden]{display:none}
 
+/* 아이콘 배지 */
+.bd{--c:var(--acc);flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+.bd svg{width:22px;height:22px}
+.bd.s{width:30px;height:30px;border-radius:9px}.bd.s svg{width:17px;height:17px}
+
 /* chat */
-#chat{padding:0 14px 12px}
+#chat{padding:0 16px 12px}
 .stage{display:flex;flex-direction:column;align-items:center;padding:22px 0 6px;text-align:center}
-.big{width:min(42vw,170px);height:auto;overflow:visible}
+.big{width:min(40vw,160px);height:auto;overflow:visible}
 .stage p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .squish{transform-origin:50% 92%;animation:sq 3.2s ease-in-out infinite}
 @keyframes sq{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
@@ -55,19 +62,19 @@ header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe
 .div{text-align:center;font-size:13px;color:var(--mute);margin:18px 0 8px}
 .msg{display:flex;gap:8px;margin:6px 0;align-items:flex-end}
 .msg .av{width:32px;height:32px}
-.bub{max-width:78%;padding:10px 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.bub{max-width:78%;padding:10px 14px;border-radius:18px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.m .bub{border-bottom-left-radius:6px}
 .msg.u{justify-content:flex-end}
-.msg.u .bub{background:var(--me);color:var(--meK);border-color:transparent;border-bottom-right-radius:6px}
+.msg.u .bub{background:var(--acc);color:#fff;border-bottom-right-radius:6px}
 .msg.cont .av{visibility:hidden}
 .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin:0 2px;animation:bl 1s infinite}
 .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
 @keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
-.card{max-width:88%;width:340px;background:var(--bg);border:1.5px solid var(--rice);border-radius:18px;padding:12px;border-bottom-left-radius:6px}
-.card h4{margin:0 0 8px;font-size:15px}
-.ci{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:6px;padding:8px 0;border-top:1px dashed var(--line)}
+.card{max-width:88%;width:340px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;border-bottom-left-radius:6px;box-shadow:0 2px 10px rgba(20,30,60,.06)}
+.card h4{margin:0 0 6px;font-size:15px}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
 .ci:first-of-type{border-top:0}
-.ci input,.ci select{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;font-size:16px;min-height:42px;width:100%}
+.ci input,.ci select{border:0;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:16px;min-height:42px;width:100%}
 .ci .a{text-align:right;font-variant-numeric:tabular-nums}
 .ci select{grid-column:1/-1;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .ci .dt{grid-column:1/-1;font-size:13px;color:var(--mute)}
@@ -76,65 +83,74 @@ header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe
 .sp input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--acc);margin:0}
 .ci .sp select{grid-column:auto;width:auto;min-height:38px;padding:4px 30px 4px 10px}
 .ci .sp select:disabled{opacity:.4}
-.share{margin-left:auto;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.share{margin-left:auto;font-weight:800;color:var(--accInk);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cb{display:flex;gap:8px;margin-top:10px}
-.cb button{flex:1;min-height:44px;border-radius:12px;font-weight:700;border:0}
-.ok{background:var(--acc);color:var(--accK)}
-.no{background:var(--soft);border:1px solid var(--line)!important}
-.rc{background:var(--bg);border:1.5px dashed var(--rice);border-radius:14px;padding:10px 14px;max-width:78%;width:300px}
-.rc div{display:flex;justify-content:space-between;gap:10px;font-size:15px}
-.rc .r{font-variant-numeric:tabular-nums;white-space:nowrap}
-.rc .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-weight:800}
-.rc small{color:var(--mute);font-size:13px;padding-left:15px}
-.rc .l{display:flex;flex-direction:column;flex:1}
-.rc div+div{margin-top:4px}
-.rc .tot{align-items:center}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
+.cb button{flex:1;min-height:46px;border-radius:12px;font-weight:700;border:0}
+.ok{background:var(--acc);color:#fff}
+.no{background:var(--soft)}
+.rc{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 14px;max-width:82%;width:310px}
+.rr{display:flex;align-items:center;gap:10px;padding:8px 0}
+.rr+.rr{border-top:1px solid var(--line)}
+.rr .l{flex:1;display:flex;flex-direction:column;line-height:1.3}
+.rr .l b{font-weight:700}
+.rr small{color:var(--mute);font-size:13px}
+.rr .r{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc .tot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0 6px;font-weight:800}
+.rc .tot .r{font-variant-numeric:tabular-nums}
 
-.dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px)}
-.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 12px calc(env(safe-area-inset-bottom) + 8px)}
+.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
 .quick::-webkit-scrollbar{display:none}
-.quick button{flex:none;border:1px solid var(--line);background:var(--soft);border-radius:18px;padding:0 14px;min-height:36px;font-size:15px}
+.quick .chip{flex:none}
 #form{display:flex;gap:8px}
-#txt{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:22px;padding:10px 16px;font-size:16px;min-height:44px}
-#send{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
+#txt{flex:1;border:0;background:var(--soft);border-radius:22px;padding:10px 16px;font-size:16px;min-height:46px}
+#send{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center}
 #send svg{width:20px;height:20px}
 
 /* report */
-#rep{padding:0 0 40px}
-.mbar{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0}
-.mbar h2{margin:0;font-size:20px}
-.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center}
+#rep{padding:0 0 48px}
+.rh{display:flex;align-items:center;gap:2px;padding:14px 8px 0 16px}
+.rh h2{margin:0;font-size:24px;font-weight:800;margin-right:auto}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
 .ib svg{width:22px;height:22px}
-.sumb{margin:12px 16px 0;background:var(--rice);color:var(--riceK);border-radius:22px;padding:18px 18px 16px}
-.sumb .l{font-size:14px;font-weight:600;opacity:.8}
-.sumb .n{font-size:clamp(34px,10vw,44px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sumb .d{font-size:14px;font-weight:600;margin-top:2px}
-.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:14px;background:rgba(43,29,34,.1)}
+.hero{padding:10px 16px 18px}
+.hero .l{font-size:14px;color:var(--mute);font-weight:600}
+.hero .n{font-size:clamp(32px,9vw,40px);font-weight:800;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .d{font-size:14px;color:var(--mute);margin-top:2px}
+.hero .d b{color:var(--accInk)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:14px;background:var(--soft);gap:2px}
 .stack i{display:block;height:100%}
+.filters{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 16px 12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters .chip{flex:none}
 .sec{padding:22px 16px 0}
-.sec h3{font-size:17px;margin:0 0 10px}
-.cr{display:grid;grid-template-columns:8.4em minmax(0,1fr) 6.6em;gap:10px;align-items:center;padding:7px 0;font-size:15px}
-.cr .nm{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr .bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
-.cr .bar i{display:block;height:100%;border-radius:5px}
-.cr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.sec h3{font-size:18px;margin:0 0 12px;font-weight:800}
+.cr{display:grid;grid-template-columns:30px 7.6em minmax(0,1fr) 6.6em;gap:10px;align-items:center;padding:6px 0;font-size:15px;width:100%;border:0;background:none;text-align:left}
+.cr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cr .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.cr .bar i{display:block;height:100%;border-radius:4px}
+.cr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;line-height:1.25}
 .cr .v small{display:block;color:var(--mute);font-weight:400;font-size:12px}
 .talk{display:flex;gap:10px;align-items:flex-start}
 .talk .av{width:40px;height:40px}
-.talk ul{margin:0;padding:12px 14px 12px 30px;background:var(--soft);border:1px solid var(--line);border-radius:18px;border-top-left-radius:6px;flex:1}
+.talk ul{margin:0;padding:12px 14px 12px 30px;background:var(--soft);border-radius:18px;border-top-left-radius:6px;flex:1}
 .talk li{margin:3px 0}
-.dh{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin:16px 0 2px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:6px}
-.dh span:last-child{font-variant-numeric:tabular-nums}
-.row{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:10px 0;min-height:52px}
-.row .t{flex:1;display:flex;flex-direction:column}
-.row .t b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .t small{color:var(--mute);font-size:13px}
-.row .r{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tday{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 6px}
+.tday h4{margin:0;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.tday h4 span{font-weight:500;color:var(--mute);margin-left:4px}
+.tday.sun h4,.tday.sun h4 span{color:var(--sun)}
+.tday .ds{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ti{position:relative;width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:start;border:0;background:none;text-align:left;padding:10px 0 14px}
+.tg .ti:not(:last-child)::after{content:"";position:absolute;left:19px;top:58px;bottom:-8px;width:2px;background:var(--line);border-radius:1px}
+.ti .tb{display:flex;flex-direction:column;line-height:1.3;padding-top:1px}
+.ti .tb b{font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti .tb small{color:var(--mute);font-size:14px;margin-top:3px}
+.ti .tb em{font-style:normal;display:inline-block;margin-top:8px;font-size:13px;color:var(--accInk);background:var(--accSoft);border-radius:999px;padding:3px 10px;width:fit-content}
+.ti .ta{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
 .empty{color:var(--mute);font-size:15px;padding:8px 0}
 
 /* sheets */
-#bd{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .2s;z-index:10}
+#bd{position:fixed;inset:0;background:rgba(10,15,30,.4);opacity:0;transition:opacity .2s;z-index:10}
 #bd.on{opacity:1}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:90%;overflow:auto;transform:translateY(100%);transition:transform .22s ease-out;max-width:640px;margin:0 auto}
 .sheet.on{transform:none}
@@ -142,18 +158,16 @@ header{flex:none;background:var(--rice);color:var(--riceK);padding:calc(env(safe
 .sh{display:flex;align-items:center;justify-content:space-between}
 .sh h3{margin:0;font-size:19px}
 label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 6px}
-.fld{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:12px;font-size:16px;min-height:48px}
+.fld{width:100%;border:0;background:var(--soft);border-radius:12px;padding:12px;font-size:16px;min-height:48px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:none;border-radius:20px;padding:8px 14px;min-height:40px;font-size:15px;display:flex;align-items:center}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btns{display:flex;gap:10px;margin-top:20px}
-.pri{flex:1;border:0;background:var(--acc);color:#fff;border-radius:14px;min-height:48px;font-weight:700}
-.ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:0 16px;min-height:48px;font-weight:700;display:grid;place-items:center;flex:1;text-align:center}
-.danger{color:#d23a5f}
+.pri{flex:1;border:0;background:var(--acc);color:#fff;border-radius:14px;min-height:50px;font-weight:700}
+.ghost{border:1px solid var(--line);background:none;border-radius:14px;padding:0 16px;min-height:50px;font-weight:700;display:grid;place-items:center;flex:1;text-align:center}
+.danger{color:var(--sun)}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%) translateY(-10px);background:#2b1d22;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:20;font-size:15px;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 80px);transform:translateX(-50%) translateY(-10px);background:#16181d;color:#fff;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none;transition:.2s;z-index:20;font-size:15px;max-width:calc(100% - 32px)}
 #toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
-#toast button{border:0;background:none;color:#ff8fab;font-weight:700;min-height:36px}
+#toast button{border:0;background:none;color:#8fb2ff;font-weight:700;min-height:36px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -161,9 +175,9 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="mochi" viewBox="0 0 120 104">
     <ellipse cx="60" cy="98" rx="40" ry="5" fill="rgba(43,29,34,.12)"/>
-    <path d="M60 14C94 14 113 46 113 68C113 88 92 96 60 96C28 96 7 88 7 68C7 46 26 14 60 14Z" fill="#fffafb" stroke="#f2a7bb" stroke-width="3"/>
+    <path d="M60 14C94 14 113 46 113 68C113 88 92 96 60 96C28 96 7 88 7 68C7 46 26 14 60 14Z" fill="#fffafb" stroke="#d5d9e2" stroke-width="3"/>
     <ellipse cx="38" cy="32" rx="10" ry="6" fill="#fff" transform="rotate(-20 38 32)"/>
-    <ellipse cx="33" cy="68" rx="8" ry="5" fill="#ffb3c6"/><ellipse cx="87" cy="68" rx="8" ry="5" fill="#ffb3c6"/>
+    <ellipse cx="33" cy="68" rx="8" ry="5" fill="#ffc9d4"/><ellipse cx="87" cy="68" rx="8" ry="5" fill="#ffc9d4"/>
     <g class="face-calm" fill="#2b1d22"><ellipse cx="44" cy="57" rx="4" ry="5"/><ellipse cx="76" cy="57" rx="4" ry="5"/><circle cx="45.5" cy="55" r="1.4" fill="#fff"/><circle cx="77.5" cy="55" r="1.4" fill="#fff"/></g>
     <g class="face-happy" fill="none" stroke="#2b1d22" stroke-width="3.2" stroke-linecap="round"><path d="M38 59q6-8 12 0"/><path d="M70 59q6-8 12 0"/></g>
     <path d="M54 66q3 4 6 0q3 4 6 0" fill="none" stroke="#2b1d22" stroke-width="2.4" stroke-linecap="round"/>
@@ -188,11 +202,11 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
   </main>
 
   <main class="view" id="vRep" hidden>
-    <div class="mbar">
-      <button class="ib" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <h2 id="mon">12월</h2>
+    <div class="rh">
+      <h2 id="mon">12월 정리</h2>
+      <button class="ib" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div style="display:flex">
-        <button class="ib" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="ib" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="ib" id="gear" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
       </div>
     </div>
@@ -201,11 +215,11 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
 
   <div class="dock" id="dock">
     <div class="quick" id="quick">
-      <button data-q="커피 ">커피 마셨어</button>
-      <button data-q="점심 ">밥 먹었어</button>
-      <button data-q="기름 ">주유했어</button>
-      <button data-q="@today">오늘 얼마 썼어?</button>
-      <button data-q="오늘은 안 썼어">오늘은 안 썼어</button>
+      <button class="chip" data-q="커피 ">커피 마셨어</button>
+      <button class="chip" data-q="점심 ">밥 먹었어</button>
+      <button class="chip" data-q="기름 ">주유했어</button>
+      <button class="chip" data-q="@today">오늘 얼마 썼어?</button>
+      <button class="chip" data-q="오늘은 안 썼어">오늘은 안 썼어</button>
     </div>
     <form id="form" autocomplete="off">
       <input id="txt" placeholder="모찌한테 말하기" enterkeyhint="send" aria-label="메시지">
@@ -246,6 +260,14 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
 {
 const $=s=>document.querySelector(s);
 const {parse,CATS,DEFAULT_CAT}=window.MochiParse;
+const ICON={
+  '식사':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M7 3h0M17 21V3c-2 1-3 3.5-3 7v3h3"/></svg>',
+  '카페':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5M3 21h14"/></svg>',
+  '화장품·옷':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 4 5.5l1.8 4.2L8 8.8V21h8V8.8l2.2.9L20 5.5 15 3a3 3 0 0 1-6 0z"/></svg>',
+  '주유·관리비·교통':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-4.5L17.2 7H6.8L5 12.5V17zM5 12.5h14M6.5 17v2.5M17.5 17v2.5"/><circle cx="8.3" cy="14.8" r=".6" fill="currentColor"/><circle cx="15.7" cy="14.8" r=".6" fill="currentColor"/></svg>',
+  '경조사':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C11 4.5 7.5 4 7.5 6s2.5 1.5 4.5 1.5M12 7.5c1-3 4.5-3.5 4.5-1.5S14 7.5 12 7.5"/></svg>',
+  '생활비':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.2 11h10.4l2-7.5H6.4"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>'
+};
 const COL={'식사':'var(--c0)','카페':'var(--c1)','화장품·옷':'var(--c2)','주유·관리비·교통':'var(--c3)','경조사':'var(--c4)','생활비':'var(--c5)'};
 const K='mochi.v1';
 const DOW='일월화수목금토';
@@ -286,7 +308,7 @@ function renderChat(){
     const cont=(m.w!=='u'&&lastW!=='u'&&lastW)?' cont':'';
     if(m.w==='u')h+=`<div class="msg u"><div class="bub">${esc(m.x)}</div></div>`;
     else if(m.w==='m')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub">${esc(m.x)}</div></div>`;
-    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div><span class="l"><span><i class="dot" style="background:${COL[i.cat]||COL[DEFAULT_CAT]}"></i>${esc(i.desc)}</span><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
+    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div class="rr">${badge(i.cat,1)}<span class="l"><b>${esc(i.desc)}</b><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
     else if(m.w==='c'&&cards[m.id])h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>${cardHtml(m.id)}</div>`;
     lastW=m.w;
   }
@@ -436,22 +458,30 @@ $('#chat').addEventListener('change',onCardEdit);
 let cur=today().slice(0,7);
 const monthOf=m=>st.recs.filter(r=>r.date.startsWith(m));
 const shiftM=(m,n)=>{let [y,mo]=m.split('-').map(Number);mo+=n;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return y+'-'+pad(mo)};
+let filt='전체';
+function badge(c,small){return `<span class="bd${small?' s':''}" style="--c:${COL[c]||COL[DEFAULT_CAT]}">${ICON[c]||ICON[DEFAULT_CAT]}</span>`}
 function renderRep(){
   const [y,m]=cur.split('-').map(Number);
   const isNow=cur===today().slice(0,7);
-  $('#mon').textContent=`${y===new Date().getFullYear()?'':y+'년 '}${m}월`;
-  const rs=monthOf(cur),tot=sumOf(rs);
+  $('#mon').textContent=`${y===new Date().getFullYear()?'':y+'년 '}${m}월 정리`;
+  const all=monthOf(cur),tot=sumOf(all);
   const lastDay=new Date(y,m,0).getDate(),upto=isNow?new Date().getDate():lastDay;
   const pm=shiftM(cur,-1),prs=monthOf(pm).filter(r=>+r.date.slice(8)<=upto),ptot=sumOf(prs);
-  const by=c=>sumOf(rs.filter(r=>r.cat===c)),pby=c=>sumOf(prs.filter(r=>r.cat===c));
-  const rows=CATS.map(c=>({c,v:by(c),n:rs.filter(r=>r.cat===c).length})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const by=c=>sumOf(all.filter(r=>r.cat===c)),pby=c=>sumOf(prs.filter(r=>r.cat===c));
+  const rows=CATS.map(c=>({c,v:by(c),n:all.filter(r=>r.cat===c).length})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const isAll=filt==='전체';
+  const rs=isAll?all:all.filter(r=>r.cat===filt),ftot=sumOf(rs);
+  // 맨 위 요약
   let cmp='';
-  if(ptot>0){const d=tot-ptot;cmp=`지난달 ${isNow?'같은 기간':'전체'}보다 ${won(Math.abs(d))} ${d>=0?'더 썼어':'덜 썼어'}`}
-  let h=`<div class="sumb"><div class="l">${isNow?'이번 달 지금까지':m+'월 전체'} 쓴 돈</div><div class="n">${won(tot)}</div><div class="d">${esc(cmp||(rs.length?`${rs.length}건 기록`:'아직 기록이 없어'))}</div>
-    <div class="stack">${rows.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${COL[x.c]}"></i>`).join('')}</div></div>`;
-  if(rows.length){
+  const base=isAll?ptot:pby(filt),now=isAll?tot:ftot;
+  if(base>0){const d=now-base;cmp=`지난달 ${isNow?'같은 기간':'전체'}보다 <b>${won(Math.abs(d))} ${d>=0?'더':'덜'}</b> 썼어`}
+  let h=`<div class="hero"><div class="l">${isAll?'':esc(filt)+' · '}${isNow?'이번 달 지금까지':m+'월 전체'}</div><div class="n">${won(now)}</div><div class="d">${cmp||(rs.length?`${rs.length}건 기록`:'아직 기록이 없어')}</div>
+    ${isAll&&rows.length?`<div class="stack">${rows.map(x=>`<i style="width:${(x.v/tot*100).toFixed(2)}%;background:${COL[x.c]}"></i>`).join('')}</div>`:''}</div>`;
+  // 카테고리 필터
+  h+=`<div class="filters">${['전체',...CATS].map(c=>`<button class="chip" data-f="${c}" aria-pressed="${c===filt}">${c}${c!=='전체'&&by(c)?'':''}</button>`).join('')}</div>`;
+  if(isAll&&rows.length){
     const mx=rows[0].v;
-    h+=`<div class="sec"><h3>어디에 썼나</h3>${rows.map(x=>`<div class="cr"><span class="nm"><i class="dot" style="background:${COL[x.c]}"></i>${x.c}</span><span class="bar"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COL[x.c]}"></i></span><span class="v">${won(x.v)}<small>${Math.round(x.v/tot*100)}% · ${x.n}건</small></span></div>`).join('')}</div>`;
+    h+=`<div class="sec"><h3>어디에 썼나</h3>${rows.map(x=>`<button class="cr" data-f="${x.c}">${badge(x.c,1)}<span class="nm">${x.c}</span><span class="bar"><i style="width:${(x.v/mx*100).toFixed(1)}%;background:${COL[x.c]}"></i></span><span class="v">${won(x.v)}<small>${Math.round(x.v/tot*100)}% · ${x.n}건</small></span></button>`).join('')}</div>`;
     // 모찌의 분석: 데이터에서 바로 계산되는 사실만
     const tips=[];
     tips.push(`${rows[0].c}에 제일 많이 썼어. 전체의 ${Math.round(rows[0].v/tot*100)}%야.`);
@@ -460,19 +490,24 @@ function renderRep(){
       if(ch[0].d>0)tips.push(`지난달${isNow?' 같은 기간':''}보다 ${ch[0].c} 지출이 ${won(ch[0].d)} 늘었어.`);
       const dn=ch[ch.length-1];if(dn.d<0)tips.push(`${josa(dn.c,'은','는')} ${won(-dn.d)} 줄었어. 잘하고 있어!`);
     }
-    const cafe=rs.filter(r=>r.cat==='카페');
+    const cafe=all.filter(r=>r.cat==='카페');
     if(cafe.length)tips.push(`카페는 ${cafe.length}번 갔고, 한 번에 평균 ${won(sumOf(cafe)/cafe.length)}였어.`);
-    const big=rs.slice().sort((a,b)=>b.amt-a.amt)[0];
+    const big=all.slice().sort((a,b)=>b.amt-a.amt)[0];
     tips.push(`제일 큰 지출은 ${+big.date.slice(5,7)}월 ${+big.date.slice(8)}일 ${big.desc} ${won(big.amt)}.`);
     tips.push(`하루 평균 ${won(tot/upto)} 썼어${isNow?' (오늘까지 기준)':''}.`);
     h+=`<div class="sec"><h3>모찌의 ${isNow?'중간':'월말'} 정리</h3><div class="talk"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
+  }
+  // 타임라인
+  if(rs.length){
     const days={};rs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
-    h+=`<div class="sec"><h3>내역</h3>${Object.keys(days).map(d=>`<div class="dh"><span>${esc(nice(d))}</span><span>${won(sumOf(days[d]))}</span></div>${days[d].map(r=>`<button class="row" data-id="${r.id}"><i class="dot" style="background:${COL[r.cat]||COL[DEFAULT_CAT]}"></i><span class="t"><b>${esc(r.desc)}</b><small>${esc(r.cat)}${r.n?` · ${won(r.total)} ÷ ${r.n}명`:''}</small></span><span class="r">${won(r.amt)}</span></button>`).join('')}`).join('')}</div>`;
-  }else h+=`<div class="sec"><p class="empty">${m}월 기록이 아직 없어. 대화 탭에서 모찌한테 얘기해 줘!</p></div>`;
+    h+=`<div class="sec" style="padding-top:6px">${Object.keys(days).map(d=>{const dd=new Date(d+'T00:00:00');
+      return `<div class="tday${dd.getDay()===0?' sun':''}"><h4>${dd.getMonth()+1}.${dd.getDate()}<span>${DOW[dd.getDay()]}</span></h4><span class="ds">${won(sumOf(days[d]))}</span></div>
+      <div class="tg">${days[d].map(r=>`<button class="ti" data-id="${r.id}">${badge(r.cat)}<span class="tb"><b>${esc(r.desc)}</b><small>${esc(r.cat)}</small>${r.n?`<em>${r.n}명이서 나눔 · 전체 ${won(r.total)}</em>`:''}</span><span class="ta">${won(r.amt)}</span></button>`).join('')}</div>`}).join('')}</div>`;
+  }else h+=`<div class="sec"><p class="empty">${isAll?`${m}월 기록이 아직 없어. 대화 탭에서 모찌한테 얘기해 줘!`:`${m}월에는 ${esc(filt)} 기록이 없어.`}</p></div>`;
   $('#rep').innerHTML=h;
 }
-$('#prev').onclick=()=>{cur=shiftM(cur,-1);renderRep()};
-$('#next').onclick=()=>{cur=shiftM(cur,1);renderRep()};
+$('#prev').onclick=()=>{cur=shiftM(cur,-1);filt='전체';renderRep()};
+$('#next').onclick=()=>{cur=shiftM(cur,1);filt='전체';renderRep()};
 
 function tab(which){
   const chat=which==='chat';
@@ -490,8 +525,9 @@ function hide(){const id=open;if(!id)return;open=null;$('#bd').classList.remove(
 $('#bd').onclick=hide;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=hide);
 
 let editing=null,eCat=null;
-function eChips(){$('#eCats').innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===eCat}" data-c="${c}"><i class="dot" style="background:${COL[c]}"></i>${c}</button>`).join('')}
-$('#rep').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const r=st.recs.find(x=>String(x.id)===b.dataset.id);if(!r)return;
+function eChips(){$('#eCats').innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===eCat}" data-c="${c}">${c}</button>`).join('')}
+$('#rep').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){filt=f.dataset.f;renderRep();$('#vRep').scrollTop=0;return}
+  const b=e.target.closest('.ti');if(!b)return;const r=st.recs.find(x=>String(x.id)===b.dataset.id);if(!r)return;
   editing=r;eCat=r.cat;$('#eSplit').hidden=!r.n;$('#eSplit').textContent=r.n?`전체 ${won(r.total)}을 ${r.n}명이 나눈 내 몫이에요. 금액을 바꾸면 나눈 기록은 지워져요.`:'';$('#eDesc').value=r.desc;$('#eAmt').value=r.amt.toLocaleString('ko-KR');$('#eDate').value=r.date;eChips();show('#edit')});
 $('#eCats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;eCat=b.dataset.c;eChips()});
 $('#eAmt').addEventListener('input',e=>{const v=e.target.value.replace(/[^0-9]/g,'').slice(0,12);e.target.value=v?(+v).toLocaleString('ko-KR'):''});
