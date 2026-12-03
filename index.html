@@ -458,6 +458,7 @@ function handle(text){
     showCard([{desc:it.desc,amt:w.amt,cat:it.cat,date:w.date}]);return;
   }
   waitWhat=null;
+  if(!items.length&&lastQ==='why'){lastQ='';const msg=whyReply(text);if(msg)return reply(()=>mochiSays(msg))}
   if(!items.length){
     if(NEG.test(text)||/안 썼/.test(text)){
       if(lastQ==='meal')return reply(offerMeal);
@@ -609,9 +610,11 @@ function analyze(text){
   const L=[`${p.label} 쓴 돈은 ${won(tot)}이야. 같이 볼게!`];
   // 1) 평소와 비교
   if(p.kind==='day'){
-    const m=p.from.slice(0,7),others=st.recs.filter(r=>r.date.startsWith(m)&&r.date!==p.from&&r.date<=today());
-    const days=Math.max(1,+today().slice(8)-(p.from.startsWith(today().slice(0,7))?1:0));
-    if(others.length){const avg=sumOf(others)/days,d=tot-avg;
+    // 평균은 끝난 날들만으로: 오늘(아직 진행 중)과 분석하는 날은 빼고 계산
+    const m=p.from.slice(0,7),t=today(),others=st.recs.filter(r=>r.date.startsWith(m)&&r.date!==p.from&&r.date<t);
+    const last=m===t.slice(0,7)?+t.slice(8)-1:new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+    const days=last-(+p.from.slice(8)<=last?1:0);
+    if(others.length&&days>0){const avg=sumOf(others)/days,d=tot-avg;
       L.push(d>0?`· 이번 달 하루 평균(${won(avg)})보다 ${won(d)} 많아${tot>=avg*2?`, 평소의 ${(tot/avg).toFixed(1)}배야`:''}.`:`· 이번 달 하루 평균(${won(avg)})보다는 ${won(-d)} 적어. 많이 쓴 날은 아니야!`)}
   }else if(p.kind==='week'){
     const lf=addDays(p.from,-7),lt=addDays(p.to,-7),prev=sumOf(st.recs.filter(r=>r.date>=lf&&r.date<=lt));
@@ -634,7 +637,16 @@ function analyze(text){
   const sp=rs.filter(r=>r.n);if(sp.length)L.push(`· 나눠 낸 건 네 몫(${won(sumOf(sp))})만 들어가 있어.`);
   if(rs.length>1&&share>=.3)L.push(`· ${top.desc}를 빼면 ${josa(p.label,'은','는')} ${won(tot-top.amt)}이야.`.replace(/를 빼면/,josa(top.desc,'을','를').slice(-1)+' 빼면'));
   mochiSays(L.join('\n'));
-  setTimeout(()=>reply(()=>mochiSays(share>=.5&&rs.length>1?`${josa(top.desc,'은','는')} 미리 생각했던 지출이야, 아니면 갑자기 생긴 거야?`:pick(['어때, 생각했던 거랑 비슷해?','혹시 줄일 수 있었던 게 있었을까?','이 정도면 괜찮은 것 같아? 네 생각은 어때?']),'any')),400);
+  setTimeout(()=>reply(()=>mochiSays(share>=.5&&rs.length>1?`${josa(top.desc,'은','는')} 미리 생각했던 지출이야, 아니면 갑자기 생긴 거야?`:pick(['어때, 생각했던 거랑 비슷해?','혹시 줄일 수 있었던 게 있었을까?','이 정도면 괜찮은 것 같아? 네 생각은 어때?']),'why')),400);
+}
+// 분석 끝의 질문에 대한 대답
+function whyReply(text){
+  const neg=/(갑자기|충동|그냥|모르|글쎄|줄일|아깝|후회|너무|별로|아니)/.test(text);
+  if(!neg&&(/(미리|계획|원래|필요|어쩔\s?수|정기|고정|매달|매월|당연|괜찮|비슷|맞아)/.test(text)||/^(응|어|웅|ㅇㅇ)/.test(text)))
+    return (pick(['그럼 괜찮아! 꼭 필요한 돈이었네','계획했던 거면 잘 쓴 거야. 걱정 안 해도 돼','알고 쓴 돈이면 문제없지! 잘하고 있어']));
+  if(neg)
+    return (pick(['그럴 때도 있지! 다음에 뭐 살지 고민되면 "살까 말까" 물어봐줘, 같이 고민해줄게','괜찮아, 알아챈 것만으로도 대단한 거야. 내일은 조금만 아껴보자!','다음엔 사기 전에 나한테 한 번 물어봐줘. 같이 생각해 볼게']));
+  return null;
 }
 
 /* ---------- 살까 말까 & 예산 ---------- */
