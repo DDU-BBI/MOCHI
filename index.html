@@ -409,6 +409,7 @@ function handle(text){
     const a=(parse(text,st.learned).items.find(i=>i.amt)||{}).amt;
     if(a)return reply(()=>startDecide(w.desc,w.cat,a));
   }
+  if(MEALQ.test(text)&&!parse(text,st.learned).items.some(i=>i.amt))return reply(startMeal);
   if(BUY.test(text)){
     const its=parse(text,st.learned).items,it=its.find(i=>i.amt)||its[0]||{};
     const desc=it.desc||'그거',cat=it.cat||DEFAULT_CAT;
@@ -431,7 +432,8 @@ function handle(text){
   }
   waitWhat=null;
   if(!items.length){
-    if(NEG.test(text)||/안 썼/.test(text))return reply(()=>mochiSays(lastQ==='cafe'?'오늘은 커피 없이 버티는구나, 대단해!':lastQ==='meal'?'밥은 꼭 챙겨 먹어! 먹으면 알려줘':dayRecs(t0).length?'알겠어! 또 생기면 언제든 말해줘':'좋아, 돈 안 쓴 날도 멋지다!'));
+    if(NEG.test(text)||/안 썼/.test(text))if(lastQ==='meal')return reply(offerMeal);
+    return reply(()=>mochiSays(lastQ==='cafe'?'오늘은 커피 없이 버티는구나, 대단해!':dayRecs(t0).length?'알겠어! 또 생기면 언제든 말해줘':'좋아, 돈 안 쓴 날도 멋지다!'));
     if(/얼마\s?썼|총\s?얼마|합계/.test(text))return handle('@today');
     if(/^(안녕|하이|hi|hello|모찌)/i.test(text))return reply(()=>mochiSays('안녕! 오늘 뭐 샀어?','any'));
     if(/^(응|어|웅|ㅇㅇ|마셨|먹었)/.test(text))return reply(()=>mochiSays(lastQ==='cafe'?'뭐 마셨어? 얼마였는지도 알려줘!':lastQ==='meal'?'뭐 먹었어? 얼마였는지도 알려줘!':'뭐였는지랑 얼마였는지 알려줘!'));
@@ -527,6 +529,8 @@ function startDecide(desc,cat,price){
 }
 function answerDecide(id,v){
   const x=decs[id];if(!x)return;
+  if(x.kind==='meal')return answerMeal(id,v);
+  if(x.kind==='offer'){delete decs[id];return v==='yes'?reply(startMeal):reply(()=>mochiSays('알겠어! 먹고 나서 알려줘'))}
   if(x.step===1){
     x.step=2;
     reply(()=>{
@@ -543,6 +547,56 @@ function answerDecide(id,v){
   }
   reply(()=>mochiSays('좋아, 천천히 생각해 봐. 다시 물어보면 또 같이 봐줄게!'));
 }
+
+/* ---------- 뭐 먹을까 ---------- */
+// p: 보통 가격대(1: 1만원 안쪽, 2: 1~2만원, 3: 2만원 이상) — 대략적인 기준
+const MENU=[
+  ['김치찌개','든든 얼큰',1],['된장찌개','든든',1],['제육볶음','든든',1],['국밥','든든',1],['순대국','든든',1],['비빔밥','든든 가볍게',1],
+  ['돈까스','든든',2],['부대찌개','든든 얼큰',2],['감자탕','든든 얼큰',2],['갈비탕','든든',2],['삼겹살','든든',3],['햄버거','든든',1],['덮밥','든든',1],
+  ['김밥','가볍게',1],['샌드위치','가볍게',1],['샐러드','가볍게',2],['쌀국수','가볍게',2],['우동','가볍게',1],['토스트','가볍게',1],['포케','가볍게',2],['죽','가볍게',1],
+  ['짬뽕','얼큰',1],['마라탕','얼큰',2],['육개장','얼큰 든든',1],['순두부찌개','얼큰',1],['떡볶이','얼큰 가볍게',1],['해장국','얼큰 든든',1],['라멘','얼큰',2],['초밥','든든',3],['파스타','든든',2]
+];
+const MOOD={hearty:'든든',light:'가볍게',spicy:'얼큰',any:''};
+function mealWord(){const h=new Date().getHours();return h<10?'아침':h<16?'점심':'저녁'}
+function offerMeal(){const id=++decSeq;decs[id]={kind:'offer'};mochiSays('아직이구나! 뭐 먹을지 같이 골라줄까?');pushAsk(id,[['yes','골라줘'],['no','괜찮아']])}
+function startMeal(){
+  const id=++decSeq;decs[id]={kind:'meal',step:1,shown:[]};
+  mochiSays(`오 같이 골라보자! 오늘 ${mealWord()}은 어떤 게 땡겨?`);
+  pushAsk(id,[['hearty','든든하게'],['light','가볍게'],['spicy','얼큰하게'],['any','아무거나']]);
+}
+function mealPicks(x){
+  const recent=new Set(st.recs.filter(r=>r.cat==='식사'&&r.date>=addDays(today(),-2)).map(r=>r.desc));
+  let pool=MENU.filter(([n,t,p])=>(!x.mood||t.includes(x.mood))&&p<=x.tier&&!x.shown.includes(n)&&![...recent].some(d=>d.includes(n)));
+  if(pool.length<3)pool=MENU.filter(([n,t,p])=>p<=x.tier&&!x.shown.includes(n));
+  if(pool.length<3){x.shown=[];pool=MENU.filter(([n,t,p])=>p<=x.tier)}
+  const out=[];while(out.length<3&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0][0]);
+  x.shown.push(...out);return {out,recent:[...recent]};
+}
+function showMealPicks(id){
+  const x=decs[id],{out,recent}=mealPicks(x);
+  let s='그럼 이 중에 어때?\n'+out.map(n=>'· '+n).join('\n');
+  if(recent.length&&!x.noted){x.noted=1;s+=`\n(최근에 ${recent.slice(0,2).join(', ')} 먹었으니까 그건 빼고 골라봤어)`}
+  mochiSays(s);
+  pushAsk(id,[...out.map(n=>['pick:'+n,n]),['more','다른 거 추천해줘']]);
+}
+function answerMeal(id,v){
+  const x=decs[id];
+  if(x.step===1){
+    x.step=2;x.mood=MOOD[v];
+    const m=today().slice(0,7),rs=monthOf(m).filter(r=>r.cat==='식사'),d=+today().slice(8);
+    const note=rs.length?`참고로 이번 달 식사에 ${won(sumOf(rs))} 썼고, 한 끼에 평균 ${won(sumOf(rs)/rs.length)}였어.\n`.replace('원였어','원이었어'):'';
+    const b=st.budgets['식사'];const bn=b?`식사 예산은 ${won(Math.max(b-sumOf(rs),0))} 남았어.\n`:'';
+    return reply(()=>{mochiSays(`${note}${bn}이번엔 얼마 정도 쓰고 싶어?`);pushAsk(id,[['t1','만원 이하'],['t2','1~2만원'],['t3','상관없어']])});
+  }
+  if(x.step===2){x.step=3;x.tier=+v.slice(1);return reply(()=>showMealPicks(id))}
+  if(v==='more')return reply(()=>showMealPicks(id));
+  if(v.startsWith('pick:')){
+    const n=v.slice(5);delete decs[id];
+    pending=[{desc:n,amt:null,cat:'식사',date:today(),split:0}];
+    return reply(()=>mochiSays(pick([`좋아, ${n}! 맛있게 먹고 얼마 나왔는지 알려줘`,`${n} 좋다! 먹고 나서 얼마였는지 말해주면 적어둘게`,`오 ${n} 탁월한 선택이야. 먹고 금액만 알려줘!`]),'amt'));
+  }
+}
+const MEALQ=/(뭐\s?먹|메뉴\s?추천|메뉴\s?골라|먹을\s?거\s?추천|뭐\s?먹지|먹을까|배고파|배고프|밥\s?추천|점심\s?추천|저녁\s?추천)/;
 
 /* ---------- 정리 ---------- */
 let cur=today().slice(0,7);
