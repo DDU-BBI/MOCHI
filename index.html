@@ -405,6 +405,7 @@ function handle(text){
     const r=dayRecs(t0);
     return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
   }
+  if(WHY.test(text))return reply(()=>analyze(text));
   if(waitFx&&answerFx(text))return;
   waitFx=null;closeAsk('fxlast');
   const fx=findFx(text);
@@ -591,6 +592,50 @@ function answerFx(text){
 }
 function closeAsk(kind){for(const k in decs)if(decs[k].kind===kind){delete decs[k];st.chat=st.chat.filter(m=>!(m.w==='q'&&m.id===+k))}}
 const fxNote=f=>f?`${fxFmt(f.cur,f.famt)} · ${fxBase(f.cur)} ${won(f.rate)}`:'';
+
+/* ---------- 왜 이렇게 썼지? (지출 분석) ---------- */
+const WHY=/((왜|어디에|어디다|어디에다|뭐에|뭘로|무엇에|뭐\s?했길래|뭐\s?하느라)[^?]*?(썼|쓴|나갔|지출))|((썼|쓴|나갔|지출)[^?]*?(이유|분석|정리해))|(많이\s?(썼|나갔))|(지출\s?분석)/;
+function whyPeriod(text){
+  const t=today();
+  if(/어제/.test(text))return {label:'어제',from:addDays(t,-1),to:addDays(t,-1),kind:'day'};
+  if(/이번\s?주|요즘|일주일/.test(text)){const dw=(new Date().getDay()+6)%7;return {label:'이번 주',from:addDays(t,-dw),to:t,kind:'week'}}
+  if(/이번\s?달|한\s?달|이달/.test(text))return {label:'이번 달',from:t.slice(0,8)+'01',to:t,kind:'month'};
+  return {label:'오늘',from:t,to:t,kind:'day'};
+}
+function analyze(text){
+  const p=whyPeriod(text),inP=r=>r.date>=p.from&&r.date<=p.to;
+  const rs=st.recs.filter(inP),tot=sumOf(rs);
+  if(!rs.length)return mochiSays(`${josa(p.label,'은','는')} 아직 기록된 지출이 없어!`);
+  const L=[`${p.label} 쓴 돈은 ${won(tot)}이야. 같이 볼게!`];
+  // 1) 평소와 비교
+  if(p.kind==='day'){
+    const m=p.from.slice(0,7),others=st.recs.filter(r=>r.date.startsWith(m)&&r.date!==p.from&&r.date<=today());
+    const days=Math.max(1,+today().slice(8)-(p.from.startsWith(today().slice(0,7))?1:0));
+    if(others.length){const avg=sumOf(others)/days,d=tot-avg;
+      L.push(d>0?`· 이번 달 하루 평균(${won(avg)})보다 ${won(d)} 많아${tot>=avg*2?`, 평소의 ${(tot/avg).toFixed(1)}배야`:''}.`:`· 이번 달 하루 평균(${won(avg)})보다는 ${won(-d)} 적어. 많이 쓴 날은 아니야!`)}
+  }else if(p.kind==='week'){
+    const lf=addDays(p.from,-7),lt=addDays(p.to,-7),prev=sumOf(st.recs.filter(r=>r.date>=lf&&r.date<=lt));
+    if(prev)L.push(`· 지난주 같은 요일까지(${won(prev)})보다 ${won(Math.abs(tot-prev))} ${tot>=prev?'많아':'적어'}.`);
+  }else{
+    const pm=shiftM(p.from.slice(0,7),-1),d=+today().slice(8),prev=sumOf(monthOf(pm).filter(r=>+r.date.slice(8)<=d));
+    if(prev)L.push(`· 지난달 같은 기간(${won(prev)})보다 ${won(Math.abs(tot-prev))} ${tot>=prev?'많아':'적어'}.`);
+  }
+  // 2) 큰 지출
+  const big=rs.slice().sort((a,b)=>b.amt-a.amt);
+  const top=big[0],share=top.amt/tot;
+  if(rs.length===1)L.push(`· ${top.desc} 하나가 전부야.`);
+  else if(share>=.5)L.push(`· 거의 ${top.desc}(${won(top.amt)}) 때문이야. 전체의 ${Math.round(share*100)}%를 차지해.`);
+  else L.push(`· 큰 것부터 보면 ${big.slice(0,3).map(r=>`${r.desc} ${won(r.amt)}`).join(', ')}.`);
+  // 3) 카테고리
+  const cats=CATS.map(c=>({c,v:sumOf(rs.filter(r=>r.cat===c))})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
+  if(cats.length>1)L.push(`· 카테고리로는 ${cats.map(x=>`${x.c} ${Math.round(x.v/tot*100)}%`).join(', ')}.`);
+  // 4) 특이 사항
+  const fx=rs.filter(r=>r.fx);if(fx.length)L.push(`· 해외결제가 ${fx.length}건, ${won(sumOf(fx))}이야.`);
+  const sp=rs.filter(r=>r.n);if(sp.length)L.push(`· 나눠 낸 건 네 몫(${won(sumOf(sp))})만 들어가 있어.`);
+  if(rs.length>1&&share>=.3)L.push(`· ${top.desc}를 빼면 ${josa(p.label,'은','는')} ${won(tot-top.amt)}이야.`.replace(/를 빼면/,josa(top.desc,'을','를').slice(-1)+' 빼면'));
+  mochiSays(L.join('\n'));
+  setTimeout(()=>reply(()=>mochiSays(share>=.5&&rs.length>1?`${josa(top.desc,'은','는')} 미리 생각했던 지출이야, 아니면 갑자기 생긴 거야?`:pick(['어때, 생각했던 거랑 비슷해?','혹시 줄일 수 있었던 게 있었을까?','이 정도면 괜찮은 것 같아? 네 생각은 어때?']),'any')),400);
+}
 
 /* ---------- 살까 말까 & 예산 ---------- */
 const BUY=/(살까|사도\s?될까|사도\s?돼|살려고|사려고|사려는|살라고|살지\s?말지|지를까|질러도|지르고\s?싶|구매할까|사고\s?싶|어떻게\s?생각|어때\s?\?)/;
