@@ -73,7 +73,7 @@
     return w;
   }
   const TIMEW = /^(아침|점심|저녁|브런치)$/;
-  const FILLER = /(오늘|어제|그저께|그제|아침에?|점심에?|저녁에?|밤에?|새벽에?|방금|아까|그리고|그래서|이건|그건|이거|그거|하나|어떻게|이랑|하고|해서|총|다\b|돈|썼어|썼다|씀|원|ㅋ+|ㅎ+)/g;
+  const FILLER = /(오늘|어제|그저께|그제|아침에?|점심에?|저녁에?|밤에?|새벽에?|방금|아까|그리고|그래서|이건|그건|이거|그거|하나|어떻게|둘이서?|셋이서?|넷이서?|\d+\s?명이서|반반|나눠\S*|노놔\S*|더치\S*|각자|이랑|하고|해서|총|다\b|돈|썼어|썼다|씀|원|ㅋ+|ㅎ+)/g;
   const VERB = /\S*(먹|마시|마셨|샀|사왔|사옴|넣|냈|썼|결제|주문|시켜|시켰|했|함|됨|나갔|살까|사려|살려|살라|사도|사고\s?싶|지를|질러|구매|생각해|어때|이래|래\b)\S*/g;
   function cleanDesc(ctx) {
     let s = ctx.replace(VERB, ' ').replace(FILLER, ' ').replace(/[.,!?~]/g, ' ').trim();
@@ -145,6 +145,6 @@
     return 2;
   }
 
-  const api = { parse, korNum, CATS, DEFAULT_CAT };
+  const api = { parse, korNum, cleanDesc, CATS, DEFAULT_CAT };
   if (typeof module !== 'undefined') module.exports = api; else root.MochiParse = api;
 })(this);

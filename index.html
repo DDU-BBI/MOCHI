@@ -273,7 +273,7 @@ const ICON={
 const COL={'식사':'var(--c0)','카페':'var(--c1)','화장품·옷':'var(--c2)','주유·관리비·교통':'var(--c3)','경조사':'var(--c4)','생활비':'var(--c5)'};
 const K='mochi.v1';
 const DOW='일월화수목금토';
-let st={recs:[],chat:[],learned:{},slot:'',asked:{},budgets:{},saved:[],hintBudget:0,cheerDay:'',later:[]};  // st.later: "먹어야겠다"처럼 앞으로 할 것(금액은 나중에)
+let st={recs:[],chat:[],learned:{},slot:'',asked:{},budgets:{},saved:[],hintBudget:0,cheerDay:'',later:[],fx:{}};  // st.later: "먹어야겠다"처럼 앞으로 할 것(금액은 나중에)
 try{const r=localStorage.getItem(K);if(r){const p=JSON.parse(r);for(const k of Object.keys(st))if(p[k]!=null)st[k]=p[k]}}catch(e){}
 let warned=false;
 st.chat=st.chat.filter(m=>m.w!=='q'&&m.w!=='c');
@@ -312,7 +312,7 @@ function renderChat(){
     const cont=(m.w!=='u'&&lastW!=='u'&&lastW)?' cont':'';
     if(m.w==='u')h+=`<div class="msg u"><div class="bub">${esc(m.x)}</div></div>`;
     else if(m.w==='m')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="bub">${esc(m.x)}</div></div>`;
-    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div class="rr">${badge(i.cat,1)}<span class="l"><b>${esc(i.desc)}</b><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
+    else if(m.w==='r')h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg><div class="rc">${m.items.map(i=>`<div class="rr">${badge(i.cat,1)}<span class="l"><b>${esc(i.desc)}</b><small>${esc(i.cat)}${i.n?` · ${won(i.total)} ÷ ${i.n}명`:''}${i.fx?' · '+esc(fxNote(i.fx)):''}${i.date!==m.d?` · <span style="white-space:nowrap">${esc(nice(i.date).replace(/ \S+요일/,''))}</span>`:''}</small></span><span class="r">${won(i.amt)}</span></div>`).join('')}${m.items.length>1?`<div class="tot"><span>합계</span><span class="r">${won(sumOf(m.items))}</span></div>`:''}</div></div>`;
     else if(m.w==='q'&&decs[m.id])h+=`<div class="qa" data-dec="${m.id}">${m.opts.map(([v,l])=>`<button class="chip" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
     else if(m.w==='c'&&cards[m.id])h+=`<div class="msg m${cont}"><svg class="av" viewBox="0 0 120 104"><use href="#mochi"/></svg>${cardHtml(m.id)}</div>`;
     lastW=m.w;
@@ -329,6 +329,7 @@ function cardHtml(id){
     <input class="a" value="${it.amt.toLocaleString('ko-KR')}" inputmode="numeric" aria-label="금액">
     <select aria-label="카테고리">${CATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select>
     ${it.det?`<div class="sp"><label><input type="checkbox" class="spc"${it.on?' checked':''}> 나눠 냈어</label><select class="spn" aria-label="몇 명이 나눴는지"${it.on?'':' disabled'}>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===it.n?' selected':''}>${n}명</option>`).join('')}</select><span class="share">${it.on&&it.amt?'내 몫 '+won(Math.ceil(it.amt/it.n)):''}</span></div>`:''}
+    ${it.fx?`<span class="dt">${esc(fxNote(it.fx))}${it.amt!==it.fxAmt?' (금액을 고치면 환율 기록은 빠져요)':''}</span>`:''}
     ${it.date!==today()?`<span class="dt">${esc(nice(it.date))}</span>`:''}</div>`).join('')}
     <div class="cb"><button type="button" class="no" data-act="no">취소</button><button type="button" class="ok" data-act="ok">저장</button></div></div>`;
 }
@@ -372,6 +373,7 @@ function confirmCard(id){
     if(!total)return;
     if(desc&&cat!==it.guess){const key=desc.split(/[,\s]/)[0].toLowerCase();if(key.length>=1)st.learned[key]=cat}
     const r={id:Date.now()+items.length+Math.random(),date:it.date,desc:desc||cat,amt:total,cat};
+    if(it.fx&&total===it.fxAmt)r.fx=it.fx;
     if(it.on){r.amt=Math.ceil(total/it.n);r.total=total;r.n=it.n}
     items.push(r);
   });
@@ -379,7 +381,7 @@ function confirmCard(id){
   st.chat=st.chat.filter(m=>!(m.w==='c'&&m.id===id));
   if(!items.length){renderChat();return}
   st.recs.push(...items);
-  push({w:'r',items:items.map(({date,desc,amt,cat,total,n})=>({date,desc,amt,cat,total,n}))});
+  push({w:'r',items:items.map(({date,desc,amt,cat,total,n,fx})=>({date,desc,amt,cat,total,n,fx}))});
   bounce();
   reply(()=>{
     const fun=items.find(i=>i.cat==='식사'||i.cat==='카페')||items[0];
@@ -402,6 +404,15 @@ function handle(text){
   if(text==='@today'){
     const r=dayRecs(t0);
     return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
+  }
+  if(waitFx&&answerFx(text))return;
+  waitFx=null;closeAsk('fxlast');
+  const fx=findFx(text);
+  if(fx&&!BUY.test(text)){
+    const rest=text.replace(fx.raw,' ');
+    const pr=parse(rest,st.learned),it=pr.items[0]||{};
+    const w={desc:it.desc||window.MochiParse.cleanDesc(rest.replace(/(결제|됐어|했어|해외)/g,' '))||'해외결제',cat:it.cat||DEFAULT_CAT,cur:fx.cur,famt:fx.famt,date:addDays(t0,pr.day),split:pr.split};
+    return reply(()=>askFx(w));
   }
   if(/예산/.test(text))return reply(()=>handleBudget(text));
   if(waitPrice){
@@ -484,7 +495,7 @@ function greet(){
   const t=today(),h=new Date().getHours();
   const slot=h<5?'night':h<11?'morning':h<15?'lunch':h<18?'after':'evening';
   // 날짜가 바뀌면 지난 대화는 지움 (기록은 정리 탭에 그대로 남음)
-  if(st.chat.some(m=>m.d!==t)){st.chat=st.chat.filter(m=>m.d===t);for(const k in cards)delete cards[k];for(const k in decs)delete decs[k];pending=[];st.later=[];waitWhat=null;waitPrice=null;save()}
+  if(st.chat.some(m=>m.d!==t)){st.chat=st.chat.filter(m=>m.d===t);for(const k in cards)delete cards[k];for(const k in decs)delete decs[k];pending=[];st.later=[];waitFx=null;waitWhat=null;waitPrice=null;save()}
   if(st.cheerDay!==t){st.cheerDay=t;mochiSays(cheer())}
   const key=t+':'+slot;if(st.slot===key)return;
   const due=st.later.filter(l=>l.date===t&&l.slot!==slot&&!l.asked);
@@ -527,6 +538,59 @@ const onCardEdit=e=>{const row=e.target.closest('.ci');if(!row)return;
   syncRow(row)};
 $('#chat').addEventListener('input',onCardEdit);
 $('#chat').addEventListener('change',onCardEdit);
+
+/* ---------- 해외결제 (환율은 사용자에게 물어봄) ---------- */
+// u: 몇 단위 기준으로 물어볼지, band: 그 기준 1단위의 그럴듯한 원화 범위(환율인지 원화 총액인지 구분용)
+const FX={USD:{n:'달러',u:1,band:[500,3000]},EUR:{n:'유로',u:1,band:[500,3500]},JPY:{n:'엔',u:100,band:[300,3000]},GBP:{n:'파운드',u:1,band:[800,4000]},
+  CNY:{n:'위안',u:1,band:[80,500]},THB:{n:'바트',u:1,band:[15,120]},HKD:{n:'홍콩달러',u:1,band:[80,500]},TWD:{n:'대만달러',u:1,band:[15,120]},
+  AUD:{n:'호주달러',u:1,band:[400,2000]},CAD:{n:'캐나다달러',u:1,band:[400,2000]},SGD:{n:'싱가포르달러',u:1,band:[400,2000]},VND:{n:'동',u:100,band:[2,20]},PHP:{n:'페소',u:1,band:[10,60]}};
+const FXW=[[/홍콩\s?달러|HKD/i,'HKD'],[/대만\s?달러|TWD|NT\$/i,'TWD'],[/호주\s?달러|AUD/i,'AUD'],[/캐나다\s?달러|CAD/i,'CAD'],[/싱가포르\s?달러|싱달|SGD/i,'SGD'],
+  [/달러|불|USD|US\$|\$/i,'USD'],[/유로|EUR|€/i,'EUR'],[/엔|JPY|円|¥/i,'JPY'],[/파운드|GBP|£/i,'GBP'],[/위안|CNY|元/i,'CNY'],[/바트|THB/i,'THB'],[/베트남\s?동|VND/i,'VND'],[/페소|PHP/i,'PHP']];
+const FXUNIT='(홍콩\\s?달러|대만\\s?달러|호주\\s?달러|캐나다\\s?달러|싱가포르\\s?달러|싱달|베트남\\s?동|달러|불|유로|엔|파운드|위안|바트|페소|USD|EUR|JPY|GBP|CNY|THB|HKD|TWD|AUD|CAD|SGD|VND|PHP)';
+const FXRE=new RegExp('(?:(US\\$|NT\\$|\\$|€|£|¥)\\s?(\\d[\\d,]*(?:\\.\\d+)?))|(?:(\\d[\\d,]*(?:\\.\\d+)?)\\s?'+FXUNIT+'(?![가-힣]{0,0}[a-z]))','i');
+function findFx(text){
+  const m=text.match(FXRE);if(!m)return null;
+  const sym=m[1],num=m[2]||m[3],word=m[4]||sym;
+  // "엔"은 숫자 바로 뒤에 붙어 있을 때만 (예: 1500엔)
+  const cur=(FXW.find(([re])=>re.test(word))||[])[1];if(!cur)return null;
+  const famt=parseFloat(num.replace(/,/g,''));if(!(famt>0))return null;
+  return {cur,famt,raw:m[0]};
+}
+const fxName=c=>FX[c].n;
+const fxBase=c=>FX[c].u===1?'1'+fxName(c):FX[c].u+fxName(c);
+const fxFmt=(c,a)=>(Math.round(a*100)/100).toLocaleString('ko-KR')+fxName(c);
+let waitFx=null;
+function askFx(w){
+  waitFx=w;
+  const last=st.fx[w.cur];
+  mochiSays(`${fxFmt(w.cur,w.famt)} 결제했구나! 지금 ${fxBase(w.cur)}에 몇 원이야?\n(원화로 얼마 나왔는지 알면 그걸 말해줘도 돼)`,'fx');
+  if(last){const id=++decSeq;decs[id]={kind:'fxlast'};pushAsk(id,[['same',`지난번처럼 ${won(last.rate)}`]])}
+}
+function fxCard(w,rate){
+  const amt=Math.round(w.famt*rate/FX[w.cur].u);
+  st.fx[w.cur]={rate,date:today()};save();
+  const fx={cur:w.cur,famt:w.famt,rate};
+  showCard([{desc:w.desc,amt,cat:w.cat,date:w.date,split:w.split||0,fx,fxAmt:amt}]);
+}
+function answerFx(text){
+  const w=waitFx;
+  const m=text.replace(/,/g,'').match(/\d+(?:\.\d+)?/);
+  let v=m?parseFloat(m[0]):0;
+  if(!v||/[만천]/.test(text)){const a=(parse(text,{}).items.find(i=>i.amt)||{}).amt;if(a)v=a}
+  if(!v)return false;
+  waitFx=null;closeAsk('fxlast');
+  const [lo,hi]=FX[w.cur].band;
+  if(v>=lo&&v<=hi)return reply(()=>fxCard(w,v)),true;       // 환율로 봄
+  if(v>hi){                                                   // 원화 총액으로 봄
+    const rate=Math.round(v/w.famt*FX[w.cur].u*100)/100;
+    st.fx[w.cur]={rate,date:today()};save();
+    reply(()=>showCard([{desc:w.desc,amt:Math.round(v),cat:w.cat,date:w.date,split:w.split||0,fx:{cur:w.cur,famt:w.famt,rate},fxAmt:Math.round(v)}]));
+    return true;
+  }
+  waitFx=w;reply(()=>mochiSays(`음, ${fxBase(w.cur)}에 ${won(v)}은 너무 낮은 것 같아. 다시 알려줄래?`,'fx'));return true;
+}
+function closeAsk(kind){for(const k in decs)if(decs[k].kind===kind){delete decs[k];st.chat=st.chat.filter(m=>!(m.w==='q'&&m.id===+k))}}
+const fxNote=f=>f?`${fxFmt(f.cur,f.famt)} · ${fxBase(f.cur)} ${won(f.rate)}`:'';
 
 /* ---------- 살까 말까 & 예산 ---------- */
 const BUY=/(살까|사도\s?될까|사도\s?돼|살려고|사려고|사려는|살라고|살지\s?말지|지를까|질러도|지르고\s?싶|구매할까|사고\s?싶|어떻게\s?생각|어때\s?\?)/;
@@ -573,6 +637,7 @@ function startDecide(desc,cat,price){
 function answerDecide(id,v){
   const x=decs[id];if(!x)return;
   if(x.kind==='meal')return answerMeal(id,v);
+  if(x.kind==='fxlast'){delete decs[id];const w=waitFx;waitFx=null;if(w&&st.fx[w.cur])return reply(()=>fxCard(w,st.fx[w.cur].rate));return}
   if(x.kind==='which'){delete decs[id];const d=v.slice(2),l=st.later.find(l=>l.desc===d);st.later=st.later.filter(l=>l.desc!==d);return reply(()=>showCard([{...(l||{desc:d,cat:DEFAULT_CAT}),amt:x.amt,date:x.date,split:x.split}]))}
   if(x.kind==='offer'){delete decs[id];return v==='yes'?reply(startMeal):reply(()=>mochiSays('알겠어! 먹고 나서 알려줘'))}
   if(x.step===1){
@@ -701,7 +766,7 @@ function renderRep(){
     const days={};rs.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
     h+=`<div class="sec" style="padding-top:6px">${Object.keys(days).map(d=>{const dd=new Date(d+'T00:00:00');
       return `<div class="tday${dd.getDay()===0?' sun':''}"><h4>${dd.getMonth()+1}.${dd.getDate()}<span>${DOW[dd.getDay()]}</span></h4><span class="ds">${won(sumOf(days[d]))}</span></div>
-      <div class="tg">${days[d].map(r=>`<button class="ti" data-id="${r.id}">${badge(r.cat)}<span class="tb"><b>${esc(r.desc)}</b><small>${esc(r.cat)}</small>${r.n?`<em>${r.n}명이서 나눔 · 전체 ${won(r.total)}</em>`:''}</span><span class="ta">${won(r.amt)}</span></button>`).join('')}</div>`}).join('')}</div>`;
+      <div class="tg">${days[d].map(r=>`<button class="ti" data-id="${r.id}">${badge(r.cat)}<span class="tb"><b>${esc(r.desc)}</b><small>${esc(r.cat)}${r.fx?' · '+esc(fxNote(r.fx)):''}</small>${r.n?`<em>${r.n}명이서 나눔 · 전체 ${won(r.total)}</em>`:''}</span><span class="ta">${won(r.amt)}</span></button>`).join('')}</div>`}).join('')}</div>`;
   }else h+=`<div class="sec"><p class="empty">${isAll?`${m}월 기록이 아직 없어. 대화 탭에서 모찌한테 얘기해 줘!`:`${m}월에는 ${esc(filt)} 기록이 없어.`}</p></div>`;
   $('#rep').innerHTML=h;
 }
