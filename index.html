@@ -273,7 +273,7 @@ const ICON={
 const COL={'식사':'var(--c0)','카페':'var(--c1)','화장품·옷':'var(--c2)','주유·관리비·교통':'var(--c3)','경조사':'var(--c4)','생활비':'var(--c5)'};
 const K='mochi.v1';
 const DOW='일월화수목금토';
-let st={recs:[],chat:[],learned:{},slot:'',asked:{},budgets:{},saved:[],hintBudget:0};
+let st={recs:[],chat:[],learned:{},slot:'',asked:{},budgets:{},saved:[],hintBudget:0,cheerDay:''};
 try{const r=localStorage.getItem(K);if(r){const p=JSON.parse(r);for(const k of Object.keys(st))if(p[k]!=null)st[k]=p[k]}}catch(e){}
 let warned=false;
 st.chat=st.chat.filter(m=>m.w!=='q'&&m.w!=='c');
@@ -447,9 +447,23 @@ function handle(text){
   else reply(askPending);
 }
 
+function cheer(){
+  const dw=new Date().getDay();
+  const base=['좋은 하루! 오늘도 화이팅이야','오늘도 내가 옆에 있을게. 힘내!','새로운 하루 시작! 오늘도 잘 해낼 거야',
+    '오늘 하루도 너답게! 응원해','천천히 해도 괜찮아. 오늘도 화이팅!','오늘은 좋은 일이 생길 것 같은 느낌이야',
+    '물 많이 마시고, 밥 잘 챙겨 먹기! 화이팅','어제보다 조금 더 웃는 하루 되자','오늘도 무리하지 말고, 할 수 있는 만큼만!',
+    '네가 오늘 하는 모든 거 응원해!'];
+  const day={1:['월요일이다! 한 주 시작 같이 힘내보자','월요병은 내가 데려갈게. 화이팅!'],5:['금요일이야! 조금만 더 힘내면 주말이야','불금이다! 오늘 하루만 화이팅'],
+    6:['주말이다! 푹 쉬고 재밌게 보내','토요일 아침! 오늘은 너를 위한 날이야'],0:['일요일엔 느긋하게, 푹 쉬어도 돼','여유로운 일요일! 충전하는 하루 되자'],
+    3:['벌써 수요일! 한 주의 반이 지났어'],4:['목요일이야, 주말까지 거의 다 왔어!'],2:['화요일도 화이팅! 어제보다 가뿐할 거야']}[dw]||[];
+  return pick([...base,...day,...day]);
+}
 function greet(){
   const t=today(),h=new Date().getHours();
   const slot=h<5?'night':h<11?'morning':h<15?'lunch':h<18?'after':'evening';
+  // 날짜가 바뀌면 지난 대화는 지움 (기록은 정리 탭에 그대로 남음)
+  if(st.chat.some(m=>m.d!==t)){st.chat=st.chat.filter(m=>m.d===t);for(const k in cards)delete cards[k];for(const k in decs)delete decs[k];pending=[];waitWhat=null;waitPrice=null;save()}
+  if(st.cheerDay!==t){st.cheerDay=t;mochiSays(cheer())}
   const key=t+':'+slot;if(st.slot===key)return;
   st.slot=key;
   const r=dayRecs(t),has=c=>r.some(x=>x.cat===c);
