@@ -253,6 +253,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
   <p class="note" id="learnedTxt"></p>
   <div class="btns"><button type="button" class="ghost" id="forget">배운 단어 잊게 하기</button></div>
   <div class="btns"><button type="button" class="ghost danger" id="wipe">모든 기록과 대화 지우기</button></div>
+  <p class="note" style="text-align:center;margin-top:18px">모찌 버전 <span id="ver">14</span></p>
 </div>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>되돌리기</button></div>
@@ -406,6 +407,7 @@ function handle(text){
     return reply(()=>mochiSays(r.length?`오늘은 ${won(sumOf(r))} 썼어.\n`+CATS.filter(c=>r.some(x=>x.cat===c)).map(c=>`${c} ${won(sumOf(r.filter(x=>x.cat===c)))}`).join('\n'):'오늘은 아직 기록이 없어! 뭐 샀는지 말해줘'));
   }
   if(WHY.test(text))return reply(()=>analyze(text));
+  if(LIST.test(text)&&!WHY.test(text))return reply(()=>listSpent(text));
   if(waitFx&&answerFx(text))return;
   waitFx=null;closeAsk('fxlast');
   const fx=findFx(text);
@@ -595,6 +597,18 @@ function closeAsk(kind){for(const k in decs)if(decs[k].kind===kind){delete decs[
 const fxNote=f=>f?`${fxFmt(f.cur,f.famt)} · ${fxBase(f.cur)} ${won(f.rate)}`:'';
 
 /* ---------- 왜 이렇게 썼지? (지출 분석) ---------- */
+// "오늘 쓴 거 알려줘", "어제 뭐 썼어?", "이번 주 지출 보여줘" → 목록
+const LIST=/((쓴\s?(거|것|돈|내역)|지출|내역|기록).{0,8}(알려|보여|말해|정리|뭐|있어|봐))|(뭐\s?(썼|샀)(어|지|나)?\s?\??$)|(얼마\s?썼)/;
+let listHinted=false;
+function listSpent(text){
+  const p=whyPeriod(text),rs=st.recs.filter(r=>r.date>=p.from&&r.date<=p.to).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  if(!rs.length)return mochiSays(`${josa(p.label,'은','는')} 아직 기록된 지출이 없어!`);
+  const multi=p.from!==p.to,md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
+  const lines=rs.slice(0,15).map(r=>`· ${multi?md(r.date)+' ':''}${r.desc} ${won(r.amt)}${r.n?` (${r.n}명이서 나눔)`:''}`);
+  if(rs.length>15)lines.push(`… 외 ${rs.length-15}건은 정리 탭에서 볼 수 있어`);
+  mochiSays(`${p.label} 쓴 건 ${rs.length}건, 모두 ${won(sumOf(rs))}이야.\n${lines.join('\n')}`);
+  if(!listHinted){listHinted=true;setTimeout(()=>reply(()=>mochiSays('왜 이렇게 썼는지 궁금하면 "왜 이렇게 썼지?"라고 물어봐줘. 같이 분석해줄게!')),300)}
+}
 const WHY=/((왜|어디에|어디다|어디에다|뭐에|뭘로|무엇에|뭐\s?했길래|뭐\s?하느라)[^?]*?(썼|쓴|나갔|지출))|((썼|쓴|나갔|지출)[^?]*?(이유|분석|정리해))|(많이\s?(썼|나갔))|(지출\s?분석)/;
 function whyPeriod(text){
   const t=today();
