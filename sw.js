@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 캐시합니다.
 // 항상 서버에 새 버전이 있는지 먼저 확인하고(브라우저 캐시를 거치지 않음), 인터넷이 안 되면 저장해 둔 파일을 씁니다.
-const C = 'mochi-v14';
+const C = 'mochi-v15';
 const FILES = ['./', 'index.html', 'parse.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

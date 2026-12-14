@@ -73,7 +73,7 @@
     return w;
   }
   const TIMEW = /^(아침|점심|저녁|브런치)$/;
-  const FILLER = /(오늘|어제|그저께|그제|아침에?|점심에?|저녁에?|밤에?|새벽에?|방금|아까|그리고|그래서|이건|그건|이거|그거|하나|어떻게|둘이서?|셋이서?|넷이서?|\d+\s?명이서|반반|나눠\S*|노놔\S*|더치\S*|각자|이랑|하고|해서|총|다\b|돈|썼어|썼다|씀|원|ㅋ+|ㅎ+)/g;
+  const FILLER = /(오늘|어제|그저께|그제|아침에?|점심에?|저녁에?|밤에?|새벽에?|방금|아까|그리고|그래서|이건|그건|이거|그거|하나|어떻게|\d+\s?일\s?동안|\d+\s?박|둘이서?|셋이서?|넷이서?|\d+\s?명이서|반반|나눠\S*|노놔\S*|더치\S*|각자|이랑|하고|해서|총|다\b|돈|썼어|썼다|씀|원|ㅋ+|ㅎ+)/g;
   const VERB = /\S*(먹|마시|마셨|샀|사왔|사옴|넣|냈|썼|결제|주문|시켜|시켰|했|함|됨|나갔|살까|사려|살려|살라|사도|사고\s?싶|지를|질러|구매|생각해|어때|이래|래\b)\S*/g;
   function cleanDesc(ctx) {
     let s = ctx.replace(VERB, ' ').replace(FILLER, ' ').replace(/[.,!?~]/g, ' ').trim();
@@ -106,6 +106,15 @@
     const split = splitOf(t);
     t = t.replace(/(n빵|엔빵|1\/n|n분의\s?1)/gi, ' '); // "N빵"의 "빵"을 카페로 착각하지 않게
     const day = /그저께|그제/.test(t) ? -2 : /어제/.test(t) ? -1 : 0;
+    // 날짜 직접 지정: "12월 11일", "12/11", "11일에", "지난주 금요일", "월요일에"
+    let at = null, m;
+    const DW = '월화수목금토일';
+    if ((m = t.match(/(\d{1,2})\s?월\s?(\d{1,2})\s?일(?:에|날)?/))) at = { m: +m[1], d: +m[2] };
+    else if ((m = t.match(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/)) && +m[1] >= 1 && +m[1] <= 12) at = { m: +m[1], d: +m[2] };
+    else if ((m = t.match(/(?<![\d월])(\d{1,2})\s?일(?:에|날|날에)?(?!\s?(?:동안|간|치|분|째|정도))/))) at = { d: +m[1] };
+    else if ((m = t.match(/(지난\s?주|저번\s?주)?\s?([월화수목금토일])요일/))) at = { wd: DW.indexOf(m[2]), last: !!m[1] };
+    if (at && at.d && !(at.d >= 1 && at.d <= 31)) at = null;
+    if (at) t = t.replace(m[0], ' ');
     const amts = findAmounts(t);
     const items = [];
     let prev = 0;
@@ -131,7 +140,7 @@
       if (seen.has(x.cat)) continue; seen.add(x.cat);
       items.push({ desc: wordAt(rest, x.i, x.kw) || x.kw, amt: null, cat: x.cat, sure: true });
     }
-    return { items, day, split };
+    return { items, day, split, at };
   }
 
   // "둘이서 나눠냈어", "N빵", "3명이서 더치" → 몇 명이 나눴는지

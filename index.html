@@ -253,7 +253,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
   <p class="note" id="learnedTxt"></p>
   <div class="btns"><button type="button" class="ghost" id="forget">배운 단어 잊게 하기</button></div>
   <div class="btns"><button type="button" class="ghost danger" id="wipe">모든 기록과 대화 지우기</button></div>
-  <p class="note" style="text-align:center;margin-top:18px">모찌 버전 <span id="ver">14</span></p>
+  <p class="note" style="text-align:center;margin-top:18px">모찌 버전 <span id="ver">15</span></p>
 </div>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>되돌리기</button></div>
@@ -388,6 +388,7 @@ function confirmCard(id){
     const fun=items.find(i=>i.cat==='식사'||i.cat==='카페')||items[0];
     let s=(items.length>1?`${items.length}개 다 적었어! `:'')+pick(REACT[fun.cat]).replace('{d}',fun.desc);
     const tot=sumOf(dayRecs(today()));
+    {const past=[...new Set(items.filter(i=>i.date!==today()).map(i=>i.date))];if(past.length)s+=`\n${past.map(d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`).join(', ')}로 적어뒀어.`}
     if(items.some(i=>i.n))s+='\n'+pick(['나눠 낸 건 네가 낸 만큼만 적었어.','같이 낸 건 네가 낸 돈만 적어뒀어!','N빵한 건 네 몫만 쏙 적었어.']);
     s+=items.some(i=>i.date===today())?`\n오늘 지금까지 ${won(tot)} 썼어.`:'';
     mochiSays(s);
@@ -400,6 +401,18 @@ function cancelCard(id){delete cards[id];st.chat=st.chat.filter(m=>!(m.w==='c'&&
 function askPending(){const p=pending[0];mochiSays(`${josa(p.desc,'은','는')} 얼마였어?`,'amt')}
 
 const NEG=/^(아니|아뇨|안\s?(먹|마|샀|썼|씀)|없어|없음|ㄴㄴ|노노|아직|오늘은 안)/;
+// parse()가 알려준 날짜를 실제 날짜(YYYY-MM-DD)로. 미래가 되면 지난달/작년으로 봄
+function whenOf(pr){
+  const t=today();
+  if(!pr.at)return addDays(t,pr.day||0);
+  const now=new Date(t+'T00:00:00'),a=pr.at;
+  if(a.wd!=null){const dw=(now.getDay()+6)%7;let back=dw-a.wd;if(a.last)back+=7;else if(back<0)back+=7;return addDays(t,-back)}
+  let y=now.getFullYear(),mo=a.m||now.getMonth()+1;
+  let d=new Date(y,mo-1,a.d);
+  if(ds(d)>t){if(a.m)d=new Date(y-1,mo-1,a.d);else d=new Date(y,mo-2,a.d)}
+  if(d.getDate()!==a.d)return addDays(t,pr.day||0); // 없는 날짜(예: 2월 30일)
+  return ds(d);
+}
 function handle(text){
   const t0=today();
   if(text==='@today'){
@@ -414,7 +427,7 @@ function handle(text){
   if(fx&&!BUY.test(text)){
     const rest=text.replace(fx.raw,' ');
     const pr=parse(rest,st.learned),it=pr.items[0]||{};
-    const w={desc:it.desc||window.MochiParse.cleanDesc(rest.replace(/(결제|됐어|했어|해외)/g,' '))||'해외결제',cat:it.cat||DEFAULT_CAT,cur:fx.cur,famt:fx.famt,date:addDays(t0,pr.day),split:pr.split};
+    const w={desc:it.desc||window.MochiParse.cleanDesc(rest.replace(/(결제|됐어|했어|해외)/g,' '))||'해외결제',cat:it.cat||DEFAULT_CAT,cur:fx.cur,famt:fx.famt,date:whenOf(pr),split:pr.split};
     return reply(()=>askFx(w));
   }
   if(/예산/.test(text))return reply(()=>handleBudget(text));
@@ -430,8 +443,8 @@ function handle(text){
     if(!it.amt){waitPrice={desc,cat};return reply(()=>mochiSays(`${josa(desc,'은','는')} 얼마야?`))}
     return reply(()=>startDecide(desc,cat,it.amt));
   }
-  const {items,day,split}=parse(text,st.learned);
-  const date=addDays(t0,day);
+  const pr0=parse(text,st.learned),{items,split}=pr0;
+  const date=whenOf(pr0);
   items.forEach(i=>{i.date=date;i.split=split});
 
   if(!pending.length&&st.later.length&&items.length===1&&!items[0].desc&&items[0].amt){
